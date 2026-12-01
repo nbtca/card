@@ -101,7 +101,13 @@ const sections = new Set(members.map((m) => m.section).filter(Boolean)).size
 
   li[data-plucked] :global(.card) {
     cursor: grabbing;
-    filter: drop-shadow(0 2rem 2.5rem rgb(0 0 0 / 0.55));
+  }
+
+  /* A drop-shadow filter over the card's 3D faces makes Safari shade the whole box, so the lifted shadow reuses the glow layer. */
+  li[data-plucked] :global(.card::before) {
+    background: rgb(0 0 0 / 0.55);
+    translate: 0 2rem;
+    opacity: 1;
   }
 
   li:hover,

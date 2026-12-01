@@ -60,6 +60,7 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
     const pager = tally.querySelector<HTMLElement>("[data-pager]")
     const swing = list && scroller && swingRail(list, scroller)
     const hung = new Map<string, HTMLLIElement>()
+    let top = 1000
 
     const pages = () => {
       if (!scroller || !pager) return
@@ -90,6 +91,11 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
       a.firstElementChild!.setAttribute("aria-hidden", "true")
       // Only the tag being opened carries a name, so leaving the page captures one element instead of every tag.
       a.addEventListener("click", () => ((a.firstElementChild as HTMLElement).style.viewTransitionName = `repair-${r.id}`))
+      // A tag stays in front until it stops swinging, so leaving it mid-swing does not send it back through its neighbour.
+      const lift = () => (li.style.zIndex = String(++top))
+      a.addEventListener("pointerenter", lift)
+      a.addEventListener("focusin", lift)
+      a.addEventListener("settle", () => a.matches(":hover, :focus-within") || (li.style.zIndex = li.dataset.z!))
       li.appendChild(a)
       return li
     }
@@ -137,7 +143,10 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
         swing!.remove(li.firstElementChild as HTMLElement)
         hung.delete(key)
       }
-      order.forEach((li, i) => (li.style.zIndex = String(i + 1)))
+      order.forEach((li, i) => {
+        li.dataset.z = String(i + 1)
+        if (Number(li.style.zIndex) < 1000) li.style.zIndex = li.dataset.z
+      })
       list.replaceChildren(...order)
       for (const li of order) {
         if (!("fresh" in li.dataset)) continue
@@ -291,10 +300,6 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
     scroll-snap-align: start;
   }
 
-  ul > :global(li:has(:hover, :focus-visible)) {
-    z-index: 999 !important;
-  }
-
   ul :global(.hang) {
     position: relative;
     display: block;
@@ -304,11 +309,6 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
     text-decoration: none;
     outline: none;
     transition: scale 0.35s var(--ease);
-  }
-
-  /* The shadow sits inside the swinging layer, so it is painted once and turns with the tag instead of being blurred every frame. */
-  ul :global(.hang > .repair-tag) {
-    filter: drop-shadow(-6px 10px 14px rgb(0 0 0 / 0.35));
   }
 
   ul :global(a.hang:hover),

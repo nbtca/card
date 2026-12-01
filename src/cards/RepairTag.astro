@@ -21,6 +21,7 @@ const today = new Date().toISOString()
   data-repair-tag
   style={`--tear: ${TEAR}; --digits: ${id ? String(id).length : 3}${id ? `; view-transition-name: repair-${id}` : ""}`}
 >
+  {size === "thumb" && <div class="shadow" aria-hidden="true"><i /></div>}
   <div class="tilt">
     <article class="card" aria-label={id ? `维修单 ${serial}` : undefined}>
       <div class="texture" />
@@ -73,6 +74,34 @@ const today = new Date().toISOString()
     container-type: inline-size;
     color: var(--ink);
     rotate: -2deg;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Safari shades the whole box when drop-shadow meets a masked child, so the shadow is its own masked shape.
+     The blur sits on the outer element because a mask on the same element would clip it. */
+  .shadow {
+    position: absolute;
+    inset: 0;
+    translate: -6px 10px;
+    filter: blur(7px);
+    pointer-events: none;
+  }
+
+  .shadow i,
+  .card {
+    mask: var(--die) 0 0 / 100% 100% no-repeat, var(--holes, linear-gradient(#000 0 0));
+    mask-composite: intersect;
+  }
+
+  .shadow i {
+    position: absolute;
+    inset: 0;
+    background: rgb(0 0 0 / 0.35);
+  }
+
+  [data-torn] .shadow i {
+    clip-path: var(--tear);
   }
 
   .tilt {
@@ -86,8 +115,6 @@ const today = new Date().toISOString()
     inset: 0;
     overflow: hidden;
     background: linear-gradient(170deg, #fbfaf6, #efede6);
-    mask: var(--die) 0 0 / 100% 100% no-repeat, var(--holes, linear-gradient(#000 0 0));
-    mask-composite: intersect;
   }
 
   [data-torn] .card {
