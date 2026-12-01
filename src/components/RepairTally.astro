@@ -44,6 +44,7 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
 
 <script>
   import { fillRepairTag, repairHeadline, repairState } from "../cards/repairTag"
+  import { swingRail } from "../cards/swing"
   import { formatSerial, yearOf } from "../lib/format"
   import { fetchMemberRepairs, fetchRepairsBetween, type Repair } from "../lib/repair"
 
@@ -57,6 +58,7 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
     const list = tally.querySelector<HTMLElement>("[data-list]")
     const template = tally.querySelector<HTMLTemplateElement>("[data-tag]")
     const pager = tally.querySelector<HTMLElement>("[data-pager]")
+    const swing = list && scroller && swingRail(list, scroller)
     const hung = new Map<string, HTMLLIElement>()
 
     const pages = () => {
@@ -109,7 +111,10 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
         const y = yearOf(r.steps[0]!.at!)
         if (y !== year && years.size > 1) {
           const key = `y${y}`
-          if (!hung.has(key)) hung.set(key, plate(y))
+          if (!hung.has(key)) {
+            hung.set(key, plate(y))
+            swing!.add(hung.get(key)!.firstElementChild as HTMLElement, 0)
+          }
           order.push(hung.get(key)!)
         }
         year = y
@@ -117,9 +122,9 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
         let li = hung.get(key)
         if (!li) {
           li = tag(r)
-          li.style.setProperty("--rest", `${restOf(r.id)}deg`)
           hung.set(key, li)
           if (fresh < DROPPED) li.style.setProperty("--drop", String(firstLoad ? fresh : 0))
+          li.dataset.fresh = ""
           fresh++
         }
         const a = li.firstElementChild as HTMLAnchorElement
@@ -127,9 +132,19 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
         a.setAttribute("aria-label", `${formatSerial(r.id)} ${repairHeadline(r)} ${repairState(r)}`)
         order.push(li)
       }
-      for (const [key, li] of hung) if (!order.includes(li)) hung.delete(key)
+      for (const [key, li] of hung) {
+        if (order.includes(li)) continue
+        swing!.remove(li.firstElementChild as HTMLElement)
+        hung.delete(key)
+      }
       order.forEach((li, i) => (li.style.zIndex = String(i + 1)))
       list.replaceChildren(...order)
+      for (const li of order) {
+        if (!("fresh" in li.dataset)) continue
+        delete li.dataset.fresh
+        const id = Number(li.querySelector("a")!.getAttribute("href")!.slice(3))
+        swing!.add(li.firstElementChild as HTMLElement, restOf(id), firstLoad ? 0 : 60)
+      }
       pages()
     }
 
@@ -272,8 +287,8 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
     box-shadow: 0 6px 12px rgb(0 0 0 / 0.35);
   }
 
-  /* Tags keep their stacking order, so one never passes through another. The one under the pointer is shown whole
-     by the tags after it stepping aside, and only when the pointer rests rather than passes. */
+  /* Tags keep their stacking order, so a swinging corner never passes through a neighbour. The tag under the
+     pointer is shown whole by the tags after it stepping aside. */
   ul > :global(li) {
     flex: none;
     width: var(--step);
@@ -292,14 +307,12 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
     width: var(--tag);
     padding-top: var(--hook);
     transform-origin: 50% 0;
-    rotate: var(--rest, 0deg);
     text-decoration: none;
     outline: none;
-    transition: rotate 0.3s var(--ease), translate 0.3s var(--ease);
+    transition: translate 0.3s var(--ease);
   }
 
   ul :global(a.hang:focus-visible) {
-    rotate: 0deg;
     translate: 0 -4px;
     transition-delay: 0.12s;
   }
@@ -312,7 +325,6 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
     }
 
     ul :global(a.hang:hover) {
-      rotate: 0deg;
       translate: 0 -4px;
       transition-delay: 0.12s;
     }

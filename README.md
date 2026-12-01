@@ -38,15 +38,15 @@ A pass stacks footage, a white sheet, a black word, the print and a glare. The s
 | Peel and tear | `peel.ts` folds the sticker along the pointer; `ticket.ts` tears the stub after a scan |
 | Member wall | `pluck.ts` lets a card be pulled out, thrown and sprung back into its slot |
 | Share poster | `poster.ts` draws on a canvas only when asked; `dissolve.ts` brings posters, recap slides and the entry wall in through generative sprite masks |
-| Tag rail | Each repair tag hangs by a ring from a rod at a slight tilt; the tags keep their stacking order, and the one under the pointer straightens while the tags after it step aside |
+| Tag rail | `swing.ts` hangs each repair tag by a ring from a rod as a damped pendulum, pushed by the pointer and by the rail's scrolling; the tags keep their stacking order, and the tags after the one under the pointer step aside |
 | Stamps | `Stamp.astro` draws each event's seal in one ink, turned by the pass id; a fixed noise image masks the ink, so no filter runs while cards tilt |
 | Sound | Synthesised with Web Audio in `sound.ts`, only after the visitor interacts |
 
 ## How the repair rail moves
 
-<img alt="A pointer moves along a rod of repair tags; the tag it rests on straightens while the tags after it slide aside, and one tag opens into its ticket page" src="docs/repair-rail.webp" width="820">
+<img alt="A pointer sweeps along a rod of repair tags, which swing; the tag it rests on hangs straight while the tags after it slide aside, and one tag opens into its ticket page" src="docs/repair-rail.webp" width="820">
 
-A pointer passing over the rail leaves it still. When the pointer rests on a tag, the tag straightens and rises a few pixels, and the tags after it slide aside so the whole tag shows. No tag changes its place in the stack, so a corner never passes through a neighbour. Opening a tag carries it into its ticket page with a view transition. With reduced motion the tags step aside without animating. The demo uses sample tickets.
+A pointer sweeping across the rail sets the tags swinging. When it rests on a tag, the tag hangs straight and rises a few pixels, and the tags after it slide aside so the whole tag shows. No tag changes its place in the stack, so a swinging corner never passes through a neighbour. Opening a tag carries it into its ticket page with a view transition. With reduced motion the tags neither swing nor animate. The demo uses sample tickets.
 
 ## Who can do what
 

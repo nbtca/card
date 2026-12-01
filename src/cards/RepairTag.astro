@@ -21,7 +21,7 @@ const today = new Date().toISOString()
   data-repair-tag
   style={`--tear: ${TEAR}; --digits: ${id ? String(id).length : 3}${id ? `; view-transition-name: repair-${id}` : ""}`}
 >
-  {size === "thumb" && <div class="shadow" aria-hidden="true"><i /></div>}
+  {size === "thumb" && <div class="shadow" aria-hidden="true" />}
   <div class="tilt">
     <article class="card" aria-label={id ? `维修单 ${serial}` : undefined}>
       <div class="texture" />
@@ -79,30 +79,23 @@ const today = new Date().toISOString()
     -webkit-user-select: none;
   }
 
-  /* Safari shades the whole box when drop-shadow meets a masked child, so the shadow is its own masked shape.
-     The blur sits on the outer element because a mask on the same element would clip it. */
+  /* Safari draws drop-shadow over a masked child as a box, and cuts a CSS blur off at the edge of a moving tag,
+     so the shadow is an image blurred inside its own SVG. The SVG reaches past the tag to hold the blur. */
   .shadow {
     position: absolute;
-    inset: 0;
+    inset: -7.5% -12%;
     translate: -6px 10px;
-    filter: blur(7px);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-60 -60 620 920' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-20%' y='-20%' width='140%' height='140%'%3E%3CfeGaussianBlur stdDeviation='16'/%3E%3C/filter%3E%3Cpath d='M80 0H420L500 80V776A24 24 0 0 1 476 800H24A24 24 0 0 1 0 776V80Z' fill-opacity='.35' filter='url(%23b)'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
     pointer-events: none;
   }
 
-  .shadow i,
+  [data-torn] .shadow {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-60 -60 620 920' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-20%' y='-20%' width='140%' height='140%'%3E%3CfeGaussianBlur stdDeviation='16'/%3E%3C/filter%3E%3Cpath d='M80 0H420L500 80V610H0V80Z' fill-opacity='.35' filter='url(%23b)'/%3E%3C/svg%3E");
+  }
+
   .card {
     mask: var(--die) 0 0 / 100% 100% no-repeat, var(--holes, linear-gradient(#000 0 0));
     mask-composite: intersect;
-  }
-
-  .shadow i {
-    position: absolute;
-    inset: 0;
-    background: rgb(0 0 0 / 0.35);
-  }
-
-  [data-torn] .shadow i {
-    clip-path: var(--tear);
   }
 
   .tilt {
