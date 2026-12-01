@@ -39,6 +39,7 @@ export function swingRail(rail: HTMLElement, scroller: HTMLElement) {
         draw(h)
         h.el.style.willChange = ""
         moving.delete(h)
+        h.el.dispatchEvent(new Event("settle"))
       }
     }
     frame = moving.size ? requestAnimationFrame(step) : 0
@@ -65,7 +66,10 @@ export function swingRail(rail: HTMLElement, scroller: HTMLElement) {
   const aim = (h: Hanger, target: number) => {
     h.target = target
     if (motion.matches) wake(h)
-    else draw(Object.assign(h, { angle: target, speed: 0 }))
+    else {
+      draw(Object.assign(h, { angle: target, speed: 0 }))
+      h.el.dispatchEvent(new Event("settle"))
+    }
   }
 
   // A pointer sweeping right pushes the bottom of a tag right, which is a counter-clockwise turn.
