@@ -44,7 +44,6 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
 
 <script>
   import { fillRepairTag, repairHeadline, repairState } from "../cards/repairTag"
-  import { swingRail } from "../cards/swing"
   import { formatSerial, yearOf } from "../lib/format"
   import { fetchMemberRepairs, fetchRepairsBetween, type Repair } from "../lib/repair"
 
@@ -58,9 +57,7 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
     const list = tally.querySelector<HTMLElement>("[data-list]")
     const template = tally.querySelector<HTMLTemplateElement>("[data-tag]")
     const pager = tally.querySelector<HTMLElement>("[data-pager]")
-    const swing = list && scroller && swingRail(list, scroller)
     const hung = new Map<string, HTMLLIElement>()
-    let top = 1000
 
     const pages = () => {
       if (!scroller || !pager) return
@@ -91,11 +88,6 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
       a.firstElementChild!.setAttribute("aria-hidden", "true")
       // Only the tag being opened carries a name, so leaving the page captures one element instead of every tag.
       a.addEventListener("click", () => ((a.firstElementChild as HTMLElement).style.viewTransitionName = `repair-${r.id}`))
-      // A tag stays in front until it stops swinging, so leaving it mid-swing does not send it back through its neighbour.
-      const lift = () => (li.style.zIndex = String(++top))
-      a.addEventListener("pointerenter", lift)
-      a.addEventListener("focusin", lift)
-      a.addEventListener("settle", () => a.matches(":hover, :focus-within") || (li.style.zIndex = li.dataset.z!))
       li.appendChild(a)
       return li
     }
@@ -117,10 +109,7 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
         const y = yearOf(r.steps[0]!.at!)
         if (y !== year && years.size > 1) {
           const key = `y${y}`
-          if (!hung.has(key)) {
-            hung.set(key, plate(y))
-            swing!.add(hung.get(key)!.firstElementChild as HTMLElement, 0)
-          }
+          if (!hung.has(key)) hung.set(key, plate(y))
           order.push(hung.get(key)!)
         }
         year = y
@@ -128,9 +117,9 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
         let li = hung.get(key)
         if (!li) {
           li = tag(r)
+          li.style.setProperty("--rest", `${restOf(r.id)}deg`)
           hung.set(key, li)
           if (fresh < DROPPED) li.style.setProperty("--drop", String(firstLoad ? fresh : 0))
-          li.dataset.fresh = ""
           fresh++
         }
         const a = li.firstElementChild as HTMLAnchorElement
@@ -138,22 +127,9 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
         a.setAttribute("aria-label", `${formatSerial(r.id)} ${repairHeadline(r)} ${repairState(r)}`)
         order.push(li)
       }
-      for (const [key, li] of hung) {
-        if (order.includes(li)) continue
-        swing!.remove(li.firstElementChild as HTMLElement)
-        hung.delete(key)
-      }
-      order.forEach((li, i) => {
-        li.dataset.z = String(i + 1)
-        if (Number(li.style.zIndex) < 1000) li.style.zIndex = li.dataset.z
-      })
+      for (const [key, li] of hung) if (!order.includes(li)) hung.delete(key)
+      order.forEach((li, i) => (li.style.zIndex = String(i + 1)))
       list.replaceChildren(...order)
-      for (const li of order) {
-        if (!("fresh" in li.dataset)) continue
-        delete li.dataset.fresh
-        const id = Number(li.querySelector("a")!.getAttribute("href")!.slice(3))
-        swing!.add(li.firstElementChild as HTMLElement, restOf(id), firstLoad ? 0 : 60)
-      }
       pages()
     }
 
@@ -282,6 +258,8 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
     margin: 0;
     padding: 0.6rem calc(16px + var(--tag) - var(--step)) 2.5rem 16px;
     list-style: none;
+    user-select: none;
+    -webkit-user-select: none;
   }
 
   ul::before {
@@ -294,10 +272,18 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
     box-shadow: 0 6px 12px rgb(0 0 0 / 0.35);
   }
 
+  /* Tags keep their stacking order, so one never passes through another. The one under the pointer is shown whole
+     by the tags after it stepping aside, and only when the pointer rests rather than passes. */
   ul > :global(li) {
     flex: none;
     width: var(--step);
     scroll-snap-align: start;
+    transition: translate 0.3s var(--ease);
+  }
+
+  ul > :global(li:has(> a:focus-visible) ~ li) {
+    translate: calc(var(--tag) - var(--step)) 0;
+    transition-delay: 0.12s;
   }
 
   ul :global(.hang) {
@@ -306,14 +292,30 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
     width: var(--tag);
     padding-top: var(--hook);
     transform-origin: 50% 0;
+    rotate: var(--rest, 0deg);
     text-decoration: none;
     outline: none;
-    transition: scale 0.35s var(--ease);
+    transition: rotate 0.3s var(--ease), translate 0.3s var(--ease);
   }
 
-  ul :global(a.hang:hover),
   ul :global(a.hang:focus-visible) {
-    scale: 1.04;
+    rotate: 0deg;
+    translate: 0 -4px;
+    transition-delay: 0.12s;
+  }
+
+  /* A tap leaves :hover behind on touch screens, which would keep the rail parted after coming back. */
+  @media (hover: hover) {
+    ul > :global(li:has(> a:hover) ~ li) {
+      translate: calc(var(--tag) - var(--step)) 0;
+      transition-delay: 0.12s;
+    }
+
+    ul :global(a.hang:hover) {
+      rotate: 0deg;
+      translate: 0 -4px;
+      transition-delay: 0.12s;
+    }
   }
 
   ul :global(a.hang:focus-visible .card) {
@@ -347,7 +349,7 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
   }
 
   ul > :global(li[style*="--drop"]) > :global(.hang) {
-    animation: drop 0.7s var(--ease) calc(var(--drop) * 45ms) both;
+    animation: drop 0.7s var(--ease) calc(var(--drop) * 45ms) backwards;
   }
 
   @keyframes drop {
@@ -391,6 +393,7 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
   }
 
   @media (prefers-reduced-motion: reduce) {
+    ul > :global(li),
     ul :global(.hang) {
       transition: none;
     }
