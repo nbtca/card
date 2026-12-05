@@ -17,6 +17,7 @@ export const showcaseMember = (): Member => ({
   background: null,
   kept: 0,
   hosted: 0,
+  badge: null,
 })
 
 export const showcaseEvent = (): Event => {
