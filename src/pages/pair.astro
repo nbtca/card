@@ -1,0 +1,125 @@
+---
+import MemberCard from "../cards/MemberCard.astro"
+import Base from "../layouts/Base.astro"
+import { pairingByCode } from "../lib/badges"
+import { cardSpec } from "../lib/cardSpec"
+import { getMember } from "../lib/db"
+
+// Members only, by the middleware; the phone's camera opens this from the code on the badge.
+const code = (Astro.url.searchParams.get("c") ?? "").trim().toUpperCase()
+const [pairing, member] = await Promise.all([
+  /^[A-Z2-9]{8}$/.test(code) ? pairingByCode(code) : null,
+  getMember(Astro.locals.user!.member!.id),
+])
+const state = !pairing || pairing.expires_at < Date.now() ? "expired" : pairing.member ? "used" : "open"
+---
+
+<Base title="绑定吧唧 · NBTCA">
+  <main class="wrap" style={`--hue: ${member!.hue}`}>
+    <div class="stage reveal">
+      <MemberCard member={member!} size="full" />
+    </div>
+    <div class="side">
+      <header class="reveal">
+        <p class="eyebrow">Badge</p>
+        <h1>绑定吧唧</h1>
+      </header>
+      {state === "open" ? (
+        <div class="panel reveal" style="--i: 1" data-pair={code} data-spec={JSON.stringify(cardSpec(member!))}>
+          <p class="code" aria-label={`配对码 ${code.split("").join(" ")}`}>{code.slice(0, 4)}<span>{code.slice(4)}</span></p>
+          <p class="muted">先看一眼手里的吧唧：屏幕上的配对码和这里一样，再点绑定。不一样的话别点，这个码可能来自别人的吧唧。</p>
+          <button class="button" type="button" data-bind>绑定</button>
+          <p class="notice" data-status hidden />
+        </div>
+      ) : (
+        <div class="panel reveal" style="--i: 1">
+          <p>{state === "used" ? "这个配对码已经用过了。" : "配对码已过期。"}</p>
+          <p class="muted">在吧唧上重新获取配对码，再用手机扫一次。</p>
+        </div>
+      )}
+    </div>
+  </main>
+</Base>
+
+<script>
+  import type { CardSpec } from "../lib/badgeSync"
+
+  const panel = document.querySelector<HTMLElement>("[data-pair]")
+  if (panel) {
+    const button = panel.querySelector<HTMLButtonElement>("[data-bind]")!
+    const status = panel.querySelector<HTMLElement>("[data-status]")!
+    const say = (text: string, error = false) => {
+      status.textContent = text
+      status.classList.toggle("error", error)
+      status.hidden = false
+    }
+    button.addEventListener("click", async () => {
+      button.disabled = true
+      say("正在把卡片画给吧唧…")
+      try {
+        const { sendCard } = await import("../lib/badgeSync")
+        await sendCard(JSON.parse(panel.dataset.spec!) as CardSpec, panel.dataset.pair)
+        button.hidden = true
+        say("绑定好了。吧唧几秒内会收到卡片，之后在「装扮我的卡片」里改动也会同步过去。")
+      } catch (error) {
+        button.disabled = false
+        say(`没能绑定，${error instanceof Error ? error.message : error}`, true)
+      }
+    })
+  }
+</script>
+
+<style>
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+    align-items: center;
+    gap: 3rem;
+    padding-block: 3rem;
+  }
+
+  .stage {
+    display: grid;
+    justify-items: center;
+  }
+
+  .side {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  h1 {
+    font-size: clamp(1.8rem, 4vw, 2.4rem);
+  }
+
+  .panel {
+    display: grid;
+    gap: 1rem;
+    padding: 1.5rem;
+  }
+
+  .panel p {
+    margin: 0;
+  }
+
+  .code {
+    font: 400 clamp(2.8rem, 9vw, 4rem) / 1 var(--display);
+    letter-spacing: 0.12em;
+    text-align: center;
+  }
+
+  .code span {
+    margin-left: 0.4em;
+  }
+
+  @media (max-width: 899px) {
+    main {
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+
+    .stage {
+      order: 1;
+    }
+  }
+</style>

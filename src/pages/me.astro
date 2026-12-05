@@ -2,6 +2,8 @@
 import MemberCard from "../cards/MemberCard.astro"
 import PassShelf from "../components/PassShelf.astro"
 import Base from "../layouts/Base.astro"
+import { badgeCount } from "../lib/badges"
+import { cardSpec } from "../lib/cardSpec"
 import { checkInPhase, db, forgetCard, getMember, hostedBy, mediaUrl, passesOf, withHosted } from "../lib/db"
 
 const { user } = Astro.locals
@@ -32,7 +34,7 @@ if (Astro.request.method === "POST" && id) {
   saved = true
 }
 
-const [member, own, hosted] = await Promise.all([id ? getMember(id) : null, passesOf(user.email), id ? hostedBy(id) : []])
+const [member, own, hosted, badges] = await Promise.all([id ? getMember(id) : null, passesOf(user.email), id ? hostedBy(id) : [], id ? badgeCount(id) : 0])
 const passes = withHosted(own, hosted)
 const upcoming = passes.filter((p) => !p.redeemed_at && checkInPhase(p) !== "ended")
 const kept = passes.filter((p) => p.redeemed_at)
@@ -108,6 +110,16 @@ const uploads = member
         ))}
         <p class="notice" data-status hidden />
       </section>
+
+      {badges > 0 && (
+        <section class="panel badges reveal" style="--i: 3" data-badges data-spec={JSON.stringify(cardSpec(member))} data-sync={saved ? "" : undefined}>
+          <div class="text">
+            <strong>已绑定 {badges} 台吧唧</strong>
+            <span data-badge-status>改动卡片后会自动同步过去。</span>
+          </div>
+          <button class="button ghost" type="button" data-unbind>解绑</button>
+        </section>
+      )}
     </div>
 
     <dialog class="cropper panel" data-cropper aria-labelledby="crop-title">
@@ -152,6 +164,33 @@ const uploads = member
 
 <script>
   import { Cropper } from "../lib/crop"
+  import type { CardSpec } from "../lib/badgeSync"
+
+  const badges = document.querySelector<HTMLElement>("[data-badges]")
+  if (badges) {
+    const status = badges.querySelector<HTMLElement>("[data-badge-status]")!
+    const sync = async () => {
+      status.textContent = "正在同步到吧唧…"
+      try {
+        const { sendCard } = await import("../lib/badgeSync")
+        await sendCard(JSON.parse(badges.dataset.spec!) as CardSpec)
+        status.textContent = "已同步，吧唧下次联网时更新。"
+      } catch (error) {
+        status.textContent = error instanceof Error && error.name === "BundleTooLarge" ? error.message : "没能同步，下次保存时会再试。"
+      }
+    }
+    // A save or an upload reloads the page, so the fresh render picks up the new card.
+    if (badges.hasAttribute("data-sync") || sessionStorage.getItem("badge-sync")) {
+      sessionStorage.removeItem("badge-sync")
+      sync()
+    }
+    badges.querySelector("[data-unbind]")!.addEventListener("click", async () => {
+      if (!confirm("解绑后，吧唧上的卡片会在下次联网时清除。")) return
+      const response = await fetch("/api/me/badge", { method: "DELETE" })
+      if (response.ok) location.reload()
+      else status.textContent = "解绑失败，请稍后再试。"
+    })
+  }
 
   const card = document.querySelector<HTMLElement>("[data-card]")
   if (card) {
@@ -288,6 +327,7 @@ const uploads = member
         saving.destroy()
         const response = await fetch(`/api/me/media?kind=${kind}`, { method: "PUT", body })
         if (!response.ok) throw new Error(await response.text())
+        sessionStorage.setItem("badge-sync", "1")
         location.reload()
       } catch (error) {
         restoreCard()
@@ -298,14 +338,34 @@ const uploads = member
     for (const button of document.querySelectorAll<HTMLButtonElement>("[data-remove]")) {
       button.addEventListener("click", async () => {
         const response = await fetch(`/api/me/media?kind=${button.dataset.remove}`, { method: "DELETE" })
-        if (response.ok) location.reload()
-        else show("移除失败，请稍后再试。")
+        if (response.ok) {
+          sessionStorage.setItem("badge-sync", "1")
+          location.reload()
+        } else show("移除失败，请稍后再试。")
       })
     }
   }
 </script>
 
 <style>
+  .badges {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem 1.5rem;
+  }
+
+  .badges .text {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .badges span {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
   .cropper {
     width: min(26rem, calc(100vw - 32px));
     max-height: calc(100svh - 32px);

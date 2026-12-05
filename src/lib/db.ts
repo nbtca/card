@@ -16,6 +16,7 @@ export interface Member {
   background: string | null
   kept: number
   hosted: number
+  badge: string | null
 }
 
 export interface Event {
