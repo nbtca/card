@@ -1,6 +1,6 @@
-import { encode } from "uqr"
 import { checkInOpensAt, checkInPhase, mediaUrl, posterKey, type Event, type Pass } from "../lib/db"
 import { formatClock, formatDay, formatSerial, ZONE } from "../lib/format"
+import { qrCode } from "../lib/qr"
 
 export interface PassProps {
   event: Event
@@ -15,14 +15,6 @@ export interface PassProps {
 
 const teeth = Array.from({ length: 25 }, (_, i) => `${100 - i * (100 / 24)}% ${i % 2 ? 76.9 : 75.6}%`)
 export const TEAR = `polygon(0 0, 100% 0, ${teeth.join(", ")})`
-
-export function qrCode(text: string) {
-  const qr = encode(text, { ecc: "M", border: 0 })
-  return {
-    size: qr.size,
-    path: qr.data.flatMap((row, y) => row.flatMap((on, x) => (on ? [`M${x} ${y}h1v1h-1z`] : []))).join(""),
-  }
-}
 
 export function ticket({ event, pass, host }: PassProps, origin: string) {
   const when = new Date(event.starts_at)

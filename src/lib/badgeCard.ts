@@ -117,26 +117,6 @@ export function crop(rgba: Uint8ClampedArray | Uint8Array, w: number, box: Box) 
   return out
 }
 
-// Rows of alpha-free gap; a label at the top and a band at the bottom ship as two layers instead of one tall one.
-export function splitRows(rgba: Uint8ClampedArray | Uint8Array, w: number, h: number, gap = 48): Box[] {
-  const used = Array.from({ length: h }, (_, y) => {
-    for (let x = 0; x < w; x++) if (rgba[(y * w + x) * 4 + 3]) return true
-    return false
-  })
-  const runs: [number, number][] = []
-  for (let y = 0; y < h; y++) {
-    if (!used[y]) continue
-    const last = runs.at(-1)
-    if (last && y - last[1] <= gap) last[1] = y
-    else runs.push([y, y])
-  }
-  return runs.map(([a, b]) => {
-    const band = crop(rgba, w, { x: 0, y: a, w, h: b - a + 1 })
-    const box = opaqueBox(band, w, b - a + 1)!
-    return { x: box.x, y: a + box.y, w: box.w, h: box.h }
-  })
-}
-
 export const bytesPerPixel = (format: FormatId) => (format === Format.rgb565 ? 2 : format === Format.a8 ? 1 : 3)
 
 export function packHeader(layer: Layer, zLen: number) {

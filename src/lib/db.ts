@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers"
+import type { Layout } from "../cards/memberCard"
 
 export interface Member {
   id: string
@@ -9,11 +10,14 @@ export interface Member {
   role: string
   joined: number
   github: string | null
-  word: string | null
   motto: string | null
   hue: number
-  portrait: string | null
-  background: string | null
+  photo: string | null
+  photo_ratio: number
+  layout: Layout
+  zoom: number
+  shift_x: number
+  shift_y: number
   kept: number
   hosted: number
   badge: string | null
@@ -72,12 +76,6 @@ export const cachedCard = (email: string) => {
 }
 export const rememberCard = (card: Member) => void cards.set(card.email, { at: Date.now(), card })
 export const forgetCard = (email: string) => void cards.delete(email)
-
-// Hosting an event counts twice: once as an entry and once more here.
-export const tierOf = (m: Pick<Member, "kept" | "hosted">) => {
-  const score = m.kept + m.hosted
-  return score >= 10 ? "aurora" : score >= 5 ? "gold" : null
-}
 
 export const listMembers = async () =>
   (await db().prepare("SELECT * FROM members ORDER BY joined, created_at").all<Member>()).results

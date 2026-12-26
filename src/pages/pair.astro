@@ -15,7 +15,7 @@ const state = !pairing || pairing.expires_at < Date.now() ? "expired" : pairing.
 ---
 
 <Base title="绑定吧唧 · NBTCA">
-  <main class="wrap" style={`--hue: ${member!.hue}`}>
+  <main class="wrap">
     <div class="stage reveal">
       <MemberCard member={member!} size="full" />
     </div>

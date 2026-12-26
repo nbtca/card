@@ -1,7 +1,7 @@
 ---
 import SharePoster from "../components/SharePoster.astro"
 import Base from "../layouts/Base.astro"
-import { db, tierOf, type Event } from "../lib/db"
+import { db, type Event } from "../lib/db"
 import { formatClock, formatSerial, formatShort, yearOf } from "../lib/format"
 
 const { user } = Astro.locals
@@ -72,9 +72,6 @@ const early = entered
 const venues = Object.entries(Object.groupBy(kept, (p) => p.venue)).sort((a, b) => b[1]!.length - a[1]!.length)
 const [venue, atVenue] = venues[0] ?? []
 const firsts = entered.filter((p) => p.serial === 1).length
-const total = user.member?.kept ?? kept.length
-const foil = tierOf(user.member ?? { kept: total, hosted: 0 })
-const tier = foil && { aurora: "镭射箔", gold: "金箔" }[foil]
 const guests = hosted.reduce((sum, e) => sum + e.guests, 0)
 ---
 
@@ -173,7 +170,6 @@ const guests = hosted.reduce((sum, e) => sum + e.guests, 0)
                 {kept.map((p) => <li style={`--r: ${((p.serial * 37) % 7) - 3}deg`}><b>{p.word}</b><span>{formatShort(p.starts_at).split(" ")[0]}</span></li>)}
               </ul>
               {metThisYear > 0 && <p class="muted">还在活动上认识了 {metThisYear} 位社员。</p>}
-              {tier && <p class="tier">累计入场 {total} 场{user.member?.hosted ? `、发起 ${user.member.hosted} 场` : ""}，你的社员卡已经换上了{tier}。</p>}
               <div class="row">
                 <SharePoster
                   sources={{ footage: ".intro video" }}
@@ -182,7 +178,7 @@ const guests = hosted.reduce((sum, e) => sum + e.guests, 0)
                     word: String(year),
                     eyebrow: ["NBTCA Year in Stubs", String(year)],
                     holder: user.name,
-                    tag: tier ?? (user.member ? "Member" : "Guest"),
+                    tag: user.member ? "Member" : "Guest",
                     title: `${kept.length} 场活动的 ${year}`,
                     facts: [
                       ["Events", `${kept.length} 场`],
@@ -489,11 +485,6 @@ const guests = hosted.reduce((sum, e) => sum + e.guests, 0)
   .recap .stubs span {
     font: 600 0.65rem / 1 var(--wide);
     color: rgb(11 13 18 / 0.55);
-  }
-
-  .recap .tier {
-    margin: 0;
-    color: var(--note);
   }
 
   .recap .row {

@@ -9,15 +9,16 @@
   <a href="https://github.com/nbtca/card/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/nbtca/card/actions/workflows/ci.yml/badge.svg"></a>
 </p>
 
-<img alt="A member card and an event pass with footage showing through the word fix" src="docs/hero.webp" width="820">
+<img alt="A white member card with the association's seal, a name and a photo, beside an event pass with footage showing through the word fix" src="docs/hero.webp" width="820">
 
 </div>
 
 ## Highlights
 
-- **Cards that feel like objects.** They tilt with the pointer or the phone, drift apart in layers, and catch foil only when they lean.
+- **Cards that feel like objects.** They tilt with the pointer or the phone, and a member card turns over to its back.
+- **One badge design.** The member card follows wen-templari's [NBTCA Card Studio](https://github.com/wen-templari/nbtca-card-studio): the seal, a name and a photo on a white ID-1 card, 53.98 × 85.60 mm.
 - **Footage through type.** An event pass plays its video through the letters of one large word.
-- **Check-in at the door.** Peel the sticker to reveal the QR code, and the screen stays awake until it is scanned. When staff scan it, the scanner chimes, the stub tears off, and the event's stamp lands on the pass and on the back of the member card. Opened passes still load offline, and the site installs to the home screen.
+- **Check-in at the door.** Peel the sticker to reveal the QR code, and the screen stays awake until it is scanned. When staff scan it, the scanner chimes, the stub tears off, and the event's stamp lands on the pass and on the member's page. Opened passes still load offline, and the site installs to the home screen.
 - **On the badge.** Members save their card as a round 360 px wallpaper for [CABadge](https://github.com/nbtca/CABadge).
 - **Repair tags.** `/r/<id>` shows a repair ticket from [Saturday](https://github.com/nbtca/Saturday) as a tag that gets punched at each step and loses its stub when the repair is done. Events marked as repair days count the tickets opened while they run, on the event page and the entry wall. Member pages hang the tags each member took on from a rod, matched by their NBTCA username; repair days hang the day's tickets the same way and link to online booking, and the yearly recap counts them.
 - **Events scheduled like a calendar.** An event is a date and a time range, and its claim window is set relative to the start, so it moves with the event. Saving an event draws its link preview, and event, member and recap pages save a share poster.
@@ -58,7 +59,7 @@ A pointer sweeping across the rail sets the tags swinging. When it rests on a ta
 | An event's creator and co-hosts | Edit the event and export its CSV |
 | Logto roles in `ADMIN_ROLES` | Everything members can, and edit any event |
 
-A member's card appears after their first visit. Name and alias follow their Logto account. Portraits and backgrounds are framed in a 5:7 window, re-encoded in the browser to WebP, and served only to members.
+A member's card appears after their first visit. Name and alias follow their Logto account. The photo is re-encoded in the browser to WebP, stored uncropped, and served only to members. Its layout, size and position are saved beside it, so a member can reframe it without uploading it again.
 
 ## Event lifecycle
 
@@ -81,7 +82,7 @@ Each `.astro` file in `src/cards/passes/` is a design, named after the file and 
 
 ```
 src/
-  cards/       member card, passes/, repair tag, lanyard, stamp, and the tilt, peel, ticket and pluck scripts
+  cards/       member card and its geometry, passes/, repair tag, lanyard, stamp, and the tilt, peel, ticket and pluck scripts
   components/  event editor and list, pass shelf, repair rail, share poster, timeline
   lib/         Access verification, D1 queries, scheduling, validation, Saturday client, posters, sound
   pages/       routes, including api/ and media/
@@ -126,5 +127,6 @@ Access does not run locally. To test signed-in pages, serve a JWKS from a local 
 ## Credits
 
 - Layered parallax and progressive blur from [osaka-card](https://github.com/jh3y/osaka-card), video through type from the [knockout video card](https://www.jhey.dev/prototypes/2026/knockout-video-card/), and the dissolve after his generative sprite masks, all by Jhey Tompkins.
+- Member card design from [NBTCA Card Studio](https://github.com/wen-templari/nbtca-card-studio) by wen-templari.
 - Holographic foil after [pokemon-cards-css](https://github.com/simeydotme/pokemon-cards-css).
-- [Bebas Neue](https://github.com/dharmatype/Bebas-Neue), [Archivo](https://github.com/Omnibus-Type/Archivo) and [Caveat](https://github.com/googlefonts/caveat), under the [SIL Open Font License 1.1](https://openfontlicense.org).
+- [Bebas Neue](https://github.com/dharmatype/Bebas-Neue), [Archivo](https://github.com/Omnibus-Type/Archivo), [Caveat](https://github.com/googlefonts/caveat) and a subset of [Source Han Sans](https://github.com/adobe-fonts/source-han-sans), under the [SIL Open Font License 1.1](https://openfontlicense.org).

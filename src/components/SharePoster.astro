@@ -4,7 +4,7 @@ import type { PosterSpec } from "../lib/poster"
 
 type Props = { label?: string; hint?: string } & (
   | { kind?: "poster"; spec: Omit<PosterSpec, "footage">; sources?: { footage?: string } }
-  | { kind: "badge"; spec: Omit<BadgeSpec, "background" | "portrait">; sources?: { background?: string; portrait?: string } }
+  | { kind: "badge"; spec: Omit<BadgeSpec, "photo">; sources?: { photo?: string } }
 )
 
 const { kind = "poster", spec, sources = {}, label = "生成分享图", hint = "长按保存。" } = Astro.props

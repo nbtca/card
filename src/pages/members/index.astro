@@ -82,8 +82,6 @@ const sections = new Set(members.map((m) => m.section).filter(Boolean)).size
   li {
     rotate: var(--r);
     transition: rotate 0.5s var(--ease), translate 0.5s var(--ease), scale 0.5s var(--ease);
-    content-visibility: auto;
-    contain-intrinsic-size: auto 300px;
   }
 
   li :global(.card) {
@@ -91,11 +89,9 @@ const sections = new Set(members.map((m) => m.section).filter(Boolean)).size
     cursor: grab;
   }
 
-  /* content-visibility implies paint containment, which would clip a card lifted off its slot, and the
-     scroll-driven entry would leave a card in a half-visible row see-through while held. */
+  /* The scroll-driven entry would leave a card in a half-visible row see-through while held. */
   ul li[data-plucked] {
     z-index: 5;
-    content-visibility: visible;
     animation: none;
   }
 
@@ -103,10 +99,20 @@ const sections = new Set(members.map((m) => m.section).filter(Boolean)).size
     cursor: grabbing;
   }
 
-  /* A drop-shadow filter over the card's 3D faces makes Safari shade the whole box, so the lifted shadow reuses the glow layer. */
-  li[data-plucked] :global(.card::before) {
+  li :global(.card.thumb::before) {
+    content: "";
+    position: absolute;
+    inset: 6%;
+    border-radius: 10cqi;
     background: rgb(0 0 0 / 0.55);
+    filter: blur(9cqi);
     translate: 0 2rem;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+
+  /* A drop-shadow filter over the card's 3D faces makes Safari shade the whole box, so the lifted shadow is its own layer. */
+  li[data-plucked] :global(.card.thumb::before) {
     opacity: 1;
   }
 
