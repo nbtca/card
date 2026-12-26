@@ -27,12 +27,12 @@ const facts = [
 
 <Base title={`${member.name} · NBTCA 社员卡`}>
   <main>
-    <section class="studio">
-      <div class="sheet">
+    <section class="wrap showcase">
+      <div class="object">
         <MemberCard member={member} size="full" />
         <p class="caption">点击卡片翻到背面</p>
       </div>
-      <div class="side">
+      <div class="about">
         <header>
           <h1>{member.name}</h1>
           {member.motto && <p class="muted">{member.motto}</p>}
@@ -100,6 +100,6 @@ const facts = [
   .more {
     display: grid;
     gap: 56px;
-    padding-top: 48px;
+    padding-top: 40px;
   }
 </style>

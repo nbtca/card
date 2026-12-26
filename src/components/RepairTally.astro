@@ -128,7 +128,7 @@ const { from, until, alias, compact = false, title } = Astro.props
         }
         const a = li.firstElementChild as HTMLAnchorElement
         fillRepairTag(a.firstElementChild as HTMLElement, r)
-        a.setAttribute("aria-label", `${formatSerial(r.id)} ${repairHeadline(r)} ${repairState(r)}`)
+        a.setAttribute("aria-label", `维修单 ${formatSerial(r.id)} ${repairHeadline(r)} ${repairState(r)}`)
         order.push(li)
       }
       for (const [key, li] of hung) {
@@ -188,7 +188,7 @@ const { from, until, alias, compact = false, title } = Astro.props
   }
 
   h2 {
-    font-size: 18px;
+    font-size: 28px;
   }
 
   .counts {
@@ -201,7 +201,7 @@ const { from, until, alias, compact = false, title } = Astro.props
   }
 
   .counts b {
-    font-size: 18px;
+    font-size: 28px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--fg);

@@ -16,28 +16,18 @@ const Featured = passDesign(featured.design)
 
 <Base title="NBTCA Cards">
   <main>
-    <section class="studio">
-      <div class="sheet">
-        <div class="pair">
-          <figure>
-            <MemberCard member={me ?? showcaseMember()} size="full" editable={!me} />
-            <figcaption class="caption">社员卡</figcaption>
-          </figure>
-          <figure>
-            <Featured event={featured} pass={null} holder={user?.name ?? "你的名字"} guest={!me} />
-            <figcaption class="caption">活动券</figcaption>
-          </figure>
-        </div>
+    <section class="wrap hero">
+      <h1>把每一次相遇<wbr />做成一张卡</h1>
+      <p>社员卡是你在协会的身份，活动券记下你去过的每一场。</p>
+      <div class="actions">
+        {me
+          ? <a class="button" href={`/members/${me.id}`}>我的社员卡</a>
+          : <a class="button" href={events.length ? `/e/${featured.slug}` : "/e"}>去领活动券</a>}
+        {me && <a class="button ghost" href="/members">全部 {count} 位社员</a>}
       </div>
-      <div class="side">
-        <h1>把每一次相遇做成一张卡</h1>
-        <p class="lede">社员卡是你在协会的身份，活动券记下你去过的每一场。</p>
-        <div class="actions">
-          {me
-            ? <a class="button" href={`/members/${me.id}`}>我的社员卡</a>
-            : <a class="button" href={events.length ? `/e/${featured.slug}` : "/e"}>去领活动券</a>}
-          {me && <a class="button ghost" href="/members">全部 {count} 位社员</a>}
-        </div>
+      <div class="pair">
+        <MemberCard member={me ?? showcaseMember()} size="full" editable={!me} />
+        <Featured event={featured} pass={null} holder={user?.name ?? "你的名字"} guest={!me} />
       </div>
     </section>
 
@@ -52,32 +42,47 @@ const Featured = passDesign(featured.design)
 </Base>
 
 <style>
-  .pair {
+  .hero {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 300px));
-    gap: clamp(14px, 3vw, 46px);
+    justify-items: center;
+    padding-block: clamp(32px, 6vh, 72px) 0;
+    text-align: center;
   }
 
-  figure {
-    display: grid;
-    gap: 20px;
-    justify-items: center;
-    margin: 0;
+  .hero h1 {
+    font-size: clamp(34px, 5.4vw, 56px);
+    line-height: 1.1;
+    word-break: keep-all;
+  }
+
+  .hero p {
+    margin: 16px 0 24px;
+    color: var(--muted);
+    font-size: clamp(17px, 2vw, 21px);
   }
 
   .actions {
-    display: grid;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 12px;
   }
 
-  .side p {
-    margin-top: -12px;
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 300px));
+    align-items: center;
+    justify-content: center;
+    gap: clamp(14px, 4vw, 56px);
+    width: 100%;
+    margin-top: clamp(36px, 6vh, 64px);
+    text-align: start;
   }
 
   .events {
     display: grid;
     gap: 28px;
-    padding-top: 48px;
+    padding-top: 96px;
   }
 
   .events header {
@@ -89,11 +94,5 @@ const Featured = passDesign(featured.design)
   .events header a {
     color: var(--glow);
     text-decoration: none;
-  }
-
-  @media (max-width: 480px) {
-    .sheet {
-      padding-inline: 14px;
-    }
   }
 </style>

@@ -98,7 +98,7 @@ const current = events.find((e) => checkInPhase(e) === "open")?.slug
       ended: "活动已经结束",
       queued: "已离线记下",
     }[outcome.status]
-    const who = `${outcome.name} · ${outcome.title} · ${formatSerial(outcome.serial!)}`
+    const who = `${outcome.name} · ${outcome.title} · 编号 ${formatSerial(outcome.serial!)}`
     detail.textContent = {
       ok: who,
       already: `${who} · ${formatClock(outcome.redeemedAt!)} 已入场`,

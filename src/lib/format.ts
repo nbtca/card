@@ -30,6 +30,4 @@ export const formatWhen = (iso: string) => {
 
 export const formatDot = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: ZONE }).replaceAll("-", ".")
 
-export const padSerial = (n: number) => String(n).padStart(4, "0")
-
-export const formatSerial = (n: number) => `№ ${padSerial(n)}`
+export const formatSerial = (n: number) => String(n).padStart(4, "0")

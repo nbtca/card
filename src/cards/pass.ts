@@ -28,7 +28,7 @@ export function ticket({ event, pass, host }: PassProps, origin: string) {
     date: when.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: ZONE }),
     day: formatDay(when),
     time: formatClock(when),
-    serial: host ? formatSerial(0) : pass ? formatSerial(pass.serial) : "№ ————",
+    serial: pass && !host ? formatSerial(pass.serial) : null,
     redeemedAt: pass?.redeemed_at ? formatClock(pass.redeemed_at) : null,
     video: mediaUrl(event.video),
     poster: event.video ? mediaUrl(posterKey(event.video)) : null,

@@ -1,4 +1,4 @@
-import { tear } from "../lib/sound"
+import { land, tear } from "../lib/sound"
 
 const FIRST_POLL = 2500
 const LAST_POLL = 15000
@@ -16,7 +16,8 @@ for (const ticket of document.querySelectorAll<HTMLElement>("[data-ticket]")) {
 
   const torn = (at: number) => {
     ticket.dataset.tearing = ""
-    tear()
+    if (ticket.querySelector("[data-peel]")) tear()
+    else land()
     const stamp = card.querySelector<HTMLElement>("[data-stamp]")!
     setTimeout(() => {
       card.dataset.torn = ""

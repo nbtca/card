@@ -2,7 +2,7 @@
 import EventEditor from "../../../components/EventEditor.astro"
 import Base from "../../../layouts/Base.astro"
 import { checkInPhase, claimPhase, db, getEvent, hostsOf, listMembers, type Pass } from "../../../lib/db"
-import { formatRange, formatShort, padSerial } from "../../../lib/format"
+import { formatRange, formatShort, formatSerial } from "../../../lib/format"
 import { maskPhone } from "../../../lib/attendee"
 import { purgePages } from "../../../lib/cache"
 import { canEdit, draftFrom, saveEvent } from "../../../lib/events"
@@ -112,8 +112,8 @@ const status =
                 </thead>
                 <tbody>
                   {passes.map((p) => (
-                    <tr data-row={[padSerial(p.serial), p.name, info && p.student_id, info && p.class_name].filter(Boolean).join(" ").toLowerCase()}>
-                      <td class="num">{padSerial(p.serial)}</td>
+                    <tr data-row={[formatSerial(p.serial), p.name, info && p.student_id, info && p.class_name].filter(Boolean).join(" ").toLowerCase()}>
+                      <td class="num">{formatSerial(p.serial)}</td>
                       <td>{p.name}</td>
                       {info && (
                         <>

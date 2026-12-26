@@ -110,7 +110,7 @@ const guests = hosted.reduce((sum, e) => sum + e.guests, 0)
             <section class="slide" data-slide>
               <p class="eyebrow">The first stub</p>
               <h2>第一张票根来自<br /><em>{first!.title}</em></h2>
-              <p class="muted">{formatShort(first!.starts_at)} · {first!.venue} · {formatSerial(first!.serial)}</p>
+              <p class="muted">{formatShort(first!.starts_at)} · {first!.venue} · 编号 {formatSerial(first!.serial)}</p>
             </section>
 
             {early && early.minutes > 0 && (
@@ -118,7 +118,7 @@ const guests = hosted.reduce((sum, e) => sum + e.guests, 0)
                 <p class="eyebrow">Early bird</p>
                 <p class="big">{early.minutes}<small>分钟</small></p>
                 <h2>最早的一次，你提前 {early.minutes} 分钟就到了</h2>
-                <p class="muted">{early.p.title}，{formatClock(early.p.redeemed_at!)} 入场。{firsts > 0 && `你还拿到过 ${firsts} 次 № 0001。`}</p>
+                <p class="muted">{early.p.title}，{formatClock(early.p.redeemed_at!)} 入场。{firsts > 0 && `你还拿到过 ${firsts} 次 0001 号。`}</p>
               </section>
             )}
 

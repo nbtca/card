@@ -40,7 +40,7 @@ const note = (s: Stub) =>
           <p>
             <b>{s.title}</b>
             <span>{note(s)}</span>
-            <small>{formatSerial(s.serial)}</small>
+            {!s.host && <small>编号 {formatSerial(s.serial)}</small>}
             {s.album && <a href={s.album}>看相册</a>}
           </p>
         </li>
@@ -61,7 +61,7 @@ const note = (s: Stub) =>
   }
 
   h2 {
-    font-size: 18px;
+    font-size: 28px;
   }
 
   header .muted {
@@ -82,10 +82,6 @@ const note = (s: Stub) =>
     display: grid;
     gap: 1.1rem;
     align-content: start;
-  }
-
-  li:has(:global([data-torn])) p {
-    margin-top: -36%;
   }
 
   p {

@@ -33,7 +33,7 @@ export const GET: APIRoute = async ({ params, url }) => {
     `DTEND:${stamp(event.ends_at)}`,
     `SUMMARY:${text(event.title)}`,
     `LOCATION:${text(event.venue)}`,
-    `DESCRIPTION:${text([event.summary, `到场后打开活动券，撕开贴纸给工作人员扫码：${page}`].filter(Boolean).join("\n"))}`,
+    `DESCRIPTION:${text([event.summary, `到场后打开活动券，把入场码给工作人员扫：${page}`].filter(Boolean).join("\n"))}`,
     `URL:${page}`,
     "BEGIN:VALARM",
     "ACTION:DISPLAY",

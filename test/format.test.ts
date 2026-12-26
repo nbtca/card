@@ -15,6 +15,6 @@ test("shows only the end time when a range stays within one day", () => {
 })
 
 test("pads serials to four digits", () => {
-  assert.equal(formatSerial(7), "№ 0007")
-  assert.equal(formatSerial(12345), "№ 12345")
+  assert.equal(formatSerial(7), "0007")
+  assert.equal(formatSerial(12345), "12345")
 })

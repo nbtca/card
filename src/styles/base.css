@@ -4,22 +4,21 @@
   box-sizing: border-box;
 }
 
-/* Colours from NBTCA Card Studio, and in dark mode from Saturday's widget.css by the same designer. One brand ink:
-   navy marks the association and what can be pressed. Other colour comes from people's own photos and footage. */
+/* Neutrals after Apple's own pages. Navy, the member card's ink, marks the association and what can be pressed. */
 :root {
   color-scheme: light dark;
   --navy: #124689;
-  --bg: light-dark(#f3f6fb, #1c1d20);
-  --surface: light-dark(#fff, #292a2e);
-  --fg: light-dark(#171f30, #edf2f7);
-  --fg-rgb: 23 31 48;
-  --tint: 100 116 139;
-  --muted: light-dark(#525e75, #afbdcd);
-  --faint: light-dark(#64748b, #94a3b8);
-  --line: light-dark(#dce3ee, #44464c);
-  --edge: light-dark(#cbd5e1, #55585f);
+  --bg: light-dark(#f5f5f7, #000);
+  --surface: light-dark(#fff, #1c1c1e);
+  --fg: light-dark(#1d1d1f, #f5f5f7);
+  --fg-rgb: 29 29 31;
+  --tint: 120 120 128;
+  --muted: light-dark(#6e6e73, #a1a1a6);
+  --faint: light-dark(#6e6e73, #98989d);
+  --line: light-dark(#e5e5ea, #38383a);
+  --edge: light-dark(#d2d2d7, #48484a);
   --dot: light-dark(#cfd9e8, #3a3c42);
-  --select: light-dark(#edf4ff, #2b3a50);
+  --select: light-dark(#e8eff9, #22324a);
   --field: var(--surface);
   --panel: var(--surface);
   --nav: var(--surface);
@@ -29,7 +28,7 @@
   --ok: light-dark(#0f7a4a, #6fd3a4);
   --warn: light-dark(#8f5a00, #f0c36a);
   --bad: light-dark(#b4232d, #ff9696);
-  --sans: Helvetica, Arial, "Source Han Sans SC", "Source Han Sans CN", "思源黑体", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --sans: -apple-system, system-ui, "PingFang SC", "Source Han Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
   --display: var(--sans);
   --wide: var(--sans);
   --ease: cubic-bezier(0.2, 0.9, 0.25, 1);
@@ -48,7 +47,8 @@
 
 body {
   margin: 0;
-  font: 14px/1.6 var(--sans);
+  font: 17px/1.47 var(--sans);
+  -webkit-font-smoothing: antialiased;
   min-height: 100svh;
   overflow-x: clip;
 }
@@ -74,22 +74,23 @@ h1,
 h2,
 h3 {
   margin: 0;
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: -0.025em;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
 h1 {
-  font-size: 22px;
+  font-size: 34px;
 }
 
 h2 {
-  font-size: 18px;
+  font-size: 28px;
 }
 
 h3 {
-  font-size: 14px;
+  font-size: 17px;
+  font-weight: 600;
 }
 
 :focus-visible {
@@ -111,13 +112,8 @@ p {
   padding-inline: 16px;
 }
 
-/* Cards lie on a dotted sheet; the controls and words beside them sit on plain paper. */
-.sheet {
-  background: radial-gradient(var(--dot) 0.85px, transparent 0.95px) 0 0 / 18px 18px;
-}
-
 .title {
-  font-size: 22px;
+  font-size: 34px;
 }
 
 .lede,
@@ -143,21 +139,20 @@ p {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 0 16px;
-  border: 1px solid var(--navy);
-  border-radius: 10px;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 99px;
   background: var(--navy);
   color: #fff;
-  font: 14px/1 var(--sans);
+  font: 17px/1 var(--sans);
   text-decoration: none;
   cursor: pointer;
 }
 
 .button.ghost,
 .action {
-  border-color: var(--edge);
-  background: var(--surface);
+  background: light-dark(rgb(120 120 128 / 0.12), rgb(120 120 128 / 0.32));
   color: var(--glow);
 }
 
@@ -166,7 +161,7 @@ p {
 }
 
 :is(.button, .action):active {
-  transform: translateY(1px);
+  scale: 0.97;
 }
 
 :is(.button, .action):disabled {
@@ -188,8 +183,7 @@ p {
 
 .panel {
   padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 20px;
   background: var(--surface);
 }
 
@@ -209,10 +203,11 @@ p {
 
 .notice {
   margin: 0;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  padding: 14px 16px;
+  border: 1px solid transparent;
+  border-radius: 14px;
   background: var(--surface);
+  font-size: 15px;
 }
 
 .notice.error {
@@ -220,26 +215,32 @@ p {
   color: var(--bad);
 }
 
-/* Label left, value right, one hairline between rows. */
+/* An inset group: label left, value right, hairlines only between rows. */
 .rows {
   margin: 0;
+  padding-inline: 16px;
+  border-radius: 20px;
+  background: var(--surface);
 }
 
 .rows > div {
   display: flex;
   justify-content: space-between;
-  gap: 16px;
-  padding-block: 10px;
+  gap: 24px;
+  padding-block: 12px;
+}
+
+.rows > div + div {
   border-top: 1px solid var(--line);
 }
 
 .rows dt {
   flex: none;
-  color: var(--muted);
 }
 
 .rows dd {
   margin: 0;
+  color: var(--muted);
   text-align: right;
   overflow-wrap: anywhere;
 }
@@ -249,51 +250,60 @@ p {
   text-decoration: none;
 }
 
-/* The studio's split: the object on its sheet, and a 370 px column of plain paper for everything about it. */
-.studio {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 370px;
-  min-height: calc(100svh - 65px);
-  border-bottom: 1px solid var(--line);
+/* Liquid Glass, for navigation and floating controls only. --lens is the refraction lib/glass.ts adds where it works. */
+.glass {
+  background: var(--surface);
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.1);
 }
 
-.studio > .sheet {
+@media (not (prefers-reduced-transparency: reduce)) and (not (prefers-contrast: more)) {
+  @supports (backdrop-filter: blur(1px)) {
+    .glass {
+      background: light-dark(rgb(255 255 255 / 0.62), rgb(38 38 42 / 0.6));
+      backdrop-filter: var(--lens, ) blur(6px) saturate(1.8);
+      box-shadow:
+        inset 0 0 0 0.5px light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.16)),
+        inset 0.5px 1px 1px -0.5px light-dark(#fff, rgb(255 255 255 / 0.55)),
+        inset -0.5px -1px 1px -0.5px light-dark(#fff, rgb(255 255 255 / 0.3)),
+        inset 0 0 12px light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.05)),
+        0 0 0 0.5px rgb(0 0 0 / 0.06),
+        0 8px 24px rgb(0 0 0 / 0.1);
+    }
+  }
+}
+
+/* A card or a pass, and beside it everything there is to know about it. */
+.showcase {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: center;
+  grid-template-columns: minmax(0, 360px) minmax(0, 400px);
+  justify-content: center;
+  align-items: start;
+  gap: 80px;
+  padding-block: 40px;
+}
+
+.showcase > .object {
+  position: sticky;
+  top: 100px;
+  display: grid;
   justify-items: center;
   gap: 20px;
-  min-width: 0;
-  padding: 40px 28px;
 }
 
-.studio > .side {
+.showcase > .about {
   display: grid;
-  align-content: start;
-  gap: 24px;
-  min-width: 0;
-  padding: 32px;
-  border-left: 1px solid var(--line);
-  background: var(--surface);
-}
-
-.side > hr {
-  width: 100%;
-  margin: 0;
-  border: 0;
-  border-top: 1px solid var(--line);
+  gap: 20px;
 }
 
 @media (max-width: 860px) {
-  .studio {
-    grid-template-columns: 1fr;
-    min-height: 0;
+  .showcase {
+    grid-template-columns: minmax(0, 480px);
+    gap: 32px;
+    padding-block: 16px 32px;
   }
 
-  .studio > .side {
-    padding: 28px 20px;
-    border-left: 0;
-    border-top: 1px solid var(--line);
+  .showcase > .object {
+    position: static;
   }
 }
 

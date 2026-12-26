@@ -26,9 +26,9 @@ const samples = [
 ]
 const states = [
   { label: "预览", note: "活动页上还没领券时", event: event(72 * hour), pass: null },
-  { label: "待入场", note: "贴纸只能掀起一角", event: event(72 * hour), pass: pass() },
-  { label: "可以入场", note: "撕开贴纸露出入场码", event: event(-0.2 * hour), pass: pass() },
-  { label: "已入场", note: "票根撕下，盖上入场章", event: event(-0.5 * hour), pass: pass(true) },
+  { label: "待入场", note: "入场码还没有显示", event: event(72 * hour), pass: pass() },
+  { label: "可以入场", note: "显示入场码", event: event(-0.2 * hour), pass: pass() },
+  { label: "已入场", note: "入场码换成入场章", event: event(-0.5 * hour), pass: pass(true) },
   { label: "已结束", note: "没有到场的券", event: event(-5 * hour), pass: pass() },
 ]
 ---

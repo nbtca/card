@@ -144,13 +144,13 @@ const layouts = [
   )}
   <section class="wrap passes">
     {kept.length > 0 && <a class="button ghost recap-link" href="/recap">年度回顾</a>}
-    {upcoming.length > 0 && <PassShelf stubs={upcoming} guest={!member} eyebrow="Upcoming" title="待入场" lede="到场后撕开贴纸扫码。" />}
+    {upcoming.length > 0 && <PassShelf stubs={upcoming} guest={!member} eyebrow="Upcoming" title="待入场" lede="到场后打开券，把入场码给工作人员扫。" />}
     <PassShelf
       stubs={kept}
       guest={!member}
       eyebrow="Ticket stubs"
       title={kept.length ? `票夹 · ${kept.length} 场` : "票夹"}
-      lede="撕过的券都留在这里。"
+      lede="入过场的券都留在这里。"
       empty="还没有入场过的活动。"
     />
   </section>
