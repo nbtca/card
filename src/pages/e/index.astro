@@ -18,7 +18,7 @@ const mine = passes.filter((p) => !p.redeemed_at && checkInPhase(p) !== "ended")
       </div>
       {user?.member && <a class="button" href="/e/new">发起活动</a>}
     </header>
-    {mine.length > 0 && <PassShelf stubs={mine} guest={!user?.member} title="我的券" lede="到场后打开券，把入场码给工作人员扫。" named={false} />}
+    {mine.length > 0 && <PassShelf stubs={mine} guest={!user?.member} title="我的券" lede="到场后把名字告诉接待的社员就行。" named={false} />}
     <section>
       {mine.length > 0 && <h2>近期活动</h2>}
       {events.length ? <EventList events={events} /> : <p class="muted">近期没有活动。</p>}

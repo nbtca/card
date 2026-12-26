@@ -18,7 +18,7 @@
 - **Cards that feel like objects.** They tilt with the pointer or the phone, and a member card turns over to its back.
 - **One badge design.** The member card follows wen-templari's [NBTCA Card Studio](https://github.com/wen-templari/nbtca-card-studio): the seal, a name and a photo on a white ID-1 card, 53.98 × 85.60 mm.
 - **Passes laid out like Wallet.** An event pass follows the event ticket in Apple Wallet: the event, its fields and the entry code, and nothing else.
-- **Check-in at the door.** The entry code appears on the pass an hour before the start, and the screen stays awake until it is scanned. When staff scan it, the scanner chimes, and the event's stamp replaces the code on the pass and joins the member's page. Opened passes still load offline, and the site installs to the home screen.
+- **Check-in by name.** From an hour before the start, `/scan` lists who has a pass. A guest says their name, a member greets them and taps it, and the event's stamp lands on the pass and on the member's page. A tap can be undone for four seconds and works offline. The pass also shows an entry code for scanning. Opened passes still load offline, and the site installs to the home screen.
 - **On the badge.** Members save their card as a round 360 px wallpaper for [CABadge](https://github.com/nbtca/CABadge).
 - **Repair tags.** `/r/<id>` shows a repair ticket from [Saturday](https://github.com/nbtca/Saturday) as a tag that gets punched at each step and loses its stub when the repair is done. Events marked as repair days count the tickets opened while they run, on the event page and the entry wall. Member pages hang the tags each member took on from a rod, matched by their NBTCA username; repair days hang the day's tickets the same way and link to online booking, and the yearly recap counts them.
 - **Events scheduled like a calendar.** An event is a date and a time range, and its claim window is set relative to the start, so it moves with the event. Saving an event draws its link preview, and event, member and recap pages save a share poster.
@@ -33,7 +33,7 @@ The member card keeps wen-templari's design, and its editor at `/me` keeps the l
 | --- | --- |
 | Tilt | `tilt.ts` writes `--x` and `--y` from pointer or device orientation |
 | Glass | `.glass` blurs and tints everywhere; `glass.ts` adds refraction in Chromium, the only engine that takes an SVG filter in `backdrop-filter` |
-| Entry code | `ticket.ts` checks for the scan every few seconds, then swaps the code for the stamp |
+| Entry code | `ticket.ts` checks for the check-in every few seconds, then swaps the code for the stamp |
 | Member wall | `pluck.ts` lets a card be pulled out, thrown and sprung back into its slot |
 | Share poster | `poster.ts` and `share.ts` draw the pass on a canvas, loaded only when an image is needed |
 | Tag rail | `swing.ts` hangs each repair tag by a ring from a rod as a damped pendulum, pushed by the pointer and by the rail's scrolling; the tags keep their stacking order, and the tags after the one under the pointer step aside |
@@ -63,8 +63,8 @@ A member's card appears after their first visit. Name and alias follow their Log
 1. A member creates an event with a date, start and end time, venue, capacity and an optional picture, cropped to a square in the browser. The claim window opens one day to two weeks before the start and closes at a set point before the start or at the end, or at custom times. The creator can add co-hosts, who are credited once the first guest checks in.
 2. Visitors claim a pass inside the window. If the event asks for course credit, they also give their name, student ID, class and phone.
 3. From an hour before the start, the pass shows the code. Before that the page does not contain the code, so a screenshot carries nothing.
-4. Staff scan `https://card.nbtca.space/scan#<pass id>` at `/scan` or with the phone's camera. A pass checks in once.
-5. While the code shows, the pass page checks every few seconds and stamps the pass after the scan. It then shows the holder's place in the order of entry.
+4. A member taps the guest's name at `/scan`, or scans `https://card.nbtca.space/scan#<pass id>` there or with the phone's camera. A pass checks in once.
+5. While the code shows, the pass page checks every few seconds and stamps the pass after check-in. It then shows the holder's place in the order of entry.
 6. While the event is on, members who are in see a code on the event page. Another member who is in scans it with their camera, and each of them sees on the other's card where they met.
 7. The stamped pass joins the holder's stubs on `/me` and their member page.
 8. Hosts export everyone, or only those who checked in, as a CSV that keeps leading digits in Excel.

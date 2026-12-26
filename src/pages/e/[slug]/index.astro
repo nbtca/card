@@ -86,7 +86,7 @@ const passNotice = pass?.redeemed_at
   : checkInPhase(event) === "ended"
     ? "活动已结束。"
     : checkInPhase(event) === "open"
-      ? "到场后把入场码给工作人员扫。"
+      ? "到场后把名字告诉接待的社员就行。"
       : `${formatTime(checkInOpensAt(event))} 起显示入场码。`
 const Design = passDesign(event.design)
 const keepsake = !!pass?.redeemed_at && checkInPhase(event) === "ended"

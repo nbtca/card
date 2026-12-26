@@ -14,7 +14,7 @@ const path = Astro.url.pathname
 const links = [
   user?.member && { href: "/members", label: "社员" },
   { href: "/e", label: "活动" },
-  user?.member && { href: "/scan", label: "核销" },
+  user?.member && { href: "/scan", label: "签到" },
 ].filter((l) => !!l)
 ---
 

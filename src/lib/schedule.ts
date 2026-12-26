@@ -63,4 +63,4 @@ export const scheduleError = (opens: number, closes: number, start: number, end:
 
 export const summarize = (opens: number, closes: number, start: number, end: number, thisYear: number) =>
   scheduleError(opens, closes, start, end) ??
-  `${formatWallMoment(opens, thisYear)} 开放领取，${formatWallMoment(closes, thisYear)} 停止领取。活动共 ${formatLength(end - start)}，开场前一小时起可以核销。以上均为北京时间。`
+  `${formatWallMoment(opens, thisYear)} 开放领取，${formatWallMoment(closes, thisYear)} 停止领取。活动共 ${formatLength(end - start)}，开场前一小时起可以签到。以上均为北京时间。`
