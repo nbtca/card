@@ -1,7 +1,6 @@
 ---
 import { formatSerial } from "../lib/format"
 import { STEPS } from "../lib/repair"
-import { TEAR } from "./pass"
 import Stamp from "./Stamp.astro"
 
 // Without an id the tag is a template that fillRepairTag numbers in the browser.
@@ -12,6 +11,8 @@ interface Props {
 
 const { id, size = "full" } = Astro.props
 const serial = id ? formatSerial(id) : ""
+const teeth = Array.from({ length: 25 }, (_, i) => `${100 - i * (100 / 24)}% ${i % 2 ? 76.9 : 75.6}%`)
+const TEAR = `polygon(0 0, 100% 0, ${teeth.join(", ")})`
 const today = new Date().toISOString()
 ---
 
@@ -132,7 +133,7 @@ const today = new Date().toISOString()
     inset: 25cqi 7cqi auto;
     display: flex;
     justify-content: space-between;
-    font: 600 2.8cqi / 1 var(--wide);
+    font: 600 2.8cqi / 1 var(--sans);
     letter-spacing: 0.14em;
     text-transform: uppercase;
   }
@@ -141,8 +142,7 @@ const today = new Date().toISOString()
     position: absolute;
     inset: 31cqi 6cqi auto;
     margin: 0;
-    font: 900 min(28cqi, 105cqi / var(--digits)) / 1 var(--wide);
-    font-stretch: 125%;
+    font: 900 min(28cqi, 105cqi / var(--digits)) / 1 var(--sans);
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
   }
@@ -243,7 +243,7 @@ const today = new Date().toISOString()
   }
 
   .repairer small {
-    font: 600 2.2cqi / 1 var(--wide);
+    font: 600 2.2cqi / 1 var(--sans);
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--muted);
@@ -264,7 +264,7 @@ const today = new Date().toISOString()
   }
 
   .stub span {
-    font: 600 3cqi / 1 var(--wide);
+    font: 600 3cqi / 1 var(--sans);
     letter-spacing: 0.14em;
   }
 

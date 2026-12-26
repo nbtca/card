@@ -7,7 +7,6 @@ let ctx: AudioContext | null = null
 let master: GainNode | null = null
 let noise: AudioBuffer | null = null
 let sleep = 0
-let untilTick = 0
 
 export const soundOn = () => {
   try {
@@ -82,38 +81,11 @@ function tone(c: AudioContext, freq: number, to: number, gain: number, decay: nu
   osc.stop(t + decay + 0.05)
 }
 
-export function peel(distance: number) {
-  if (!distance) return
-  const c = wake(0.3)
-  if (!c) return
-  const opening = distance > 0
-  untilTick -= Math.abs(distance)
-  let at = 0
-  while (untilTick <= 0) {
-    untilTick += opening ? 2.5 + Math.random() * 3 : 7 + Math.random() * 7
-    burst(c, {
-      at,
-      type: "highpass",
-      freq: opening ? 1800 + Math.random() * 2600 : 1200 + Math.random() * 1200,
-      q: 0.7,
-      gain: (opening ? 0.35 : 0.14) * (0.35 + Math.random() * 0.65),
-      attack: 0.0008,
-      decay: 0.004 + Math.random() * 0.01,
-    })
-    at += 0.004 + Math.random() * 0.01
-  }
-}
-
 export function land() {
   const c = wake(0.2)
   if (!c) return
   burst(c, { type: "lowpass", freq: 900, q: 0.5, gain: 0.5, decay: 0.06 })
   tone(c, 150, 95, 0.22, 0.08)
-}
-
-export function tear() {
-  peel(160)
-  setTimeout(land, 420)
 }
 
 export function tap() {

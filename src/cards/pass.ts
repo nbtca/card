@@ -1,5 +1,5 @@
-import { checkInOpensAt, checkInPhase, mediaUrl, posterKey, type Event, type Pass } from "../lib/db"
-import { formatClock, formatDay, formatSerial, ZONE } from "../lib/format"
+import { checkInOpensAt, checkInPhase, mediaUrl, type Event, type Pass } from "../lib/db"
+import { formatClock, formatDay, formatSerial } from "../lib/format"
 import { qrCode } from "../lib/qr"
 
 export interface PassProps {
@@ -12,9 +12,6 @@ export interface PassProps {
   host?: boolean
 }
 
-const teeth = Array.from({ length: 25 }, (_, i) => `${100 - i * (100 / 24)}% ${i % 2 ? 76.9 : 75.6}%`)
-export const TEAR = `polygon(0 0, 100% 0, ${teeth.join(", ")})`
-
 export function ticket({ event, pass, host }: PassProps, origin: string) {
   const when = new Date(event.starts_at)
   const checkIn = checkInPhase(event)
@@ -25,13 +22,10 @@ export function ticket({ event, pass, host }: PassProps, origin: string) {
     opensAt: checkInOpensAt(event),
     showCode,
     state: host ? "host" : pass?.redeemed_at ? "redeemed" : checkIn === "ended" ? "expired" : pass ? "valid" : "preview",
-    date: when.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: ZONE }),
     day: formatDay(when),
     time: formatClock(when),
     serial: pass && !host ? formatSerial(pass.serial) : null,
-    redeemedAt: pass?.redeemed_at ? formatClock(pass.redeemed_at) : null,
-    video: mediaUrl(event.video),
-    poster: event.video ? mediaUrl(posterKey(event.video)) : null,
+    image: mediaUrl(event.image),
     qr: qrCode(showCode ? `${origin}/scan#${pass!.id}` : `${origin}/e/${event.slug}`),
   } as const
 }

@@ -6,7 +6,6 @@ import { formatSerial, formatShort } from "../lib/format"
 interface Props {
   stubs: Stub[]
   guest: boolean
-  eyebrow?: string
   title: string
   lede?: string
   empty?: string
@@ -35,7 +34,7 @@ const note = (s: Stub) =>
     {stubs.map((s) => {
       const Design = passDesign(s.design)
       return (
-        <li class="rise">
+        <li>
           <Design event={s} pass={stubPass(s)} holder={s.holder} guest={guest} host={!!s.host} size="thumb" transitionName={named ? `pass-${s.slug}` : null} />
           <p>
             <span>{note(s)}</span>

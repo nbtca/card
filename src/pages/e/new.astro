@@ -33,7 +33,7 @@ const blank: Event = {
   venue_note: "",
   share: null,
   summary: "",
-  video: null,
+  image: null,
   capacity: null,
   needs_info: 0,
   repair: 0,
@@ -49,9 +49,8 @@ const hostIds = form && error ? [...new Set([user.member!.id, ...form.getAll("ho
 <Base title="发起活动 · NBTCA">
   <main class="wrap">
     <header>
-      <p class="eyebrow reveal">New event</p>
-      <h1 class="title reveal" style="--i: 1">发起一场活动</h1>
-      <p class="lede reveal" style="--i: 2">左边是你的主办券，来宾领到的券是同一张卡面。</p>
+      <h1>发起活动</h1>
+      <p class="muted">左边是你的主办券，来宾领到的券是同一张卡面。</p>
     </header>
     <EventEditor event={draft} isNew error={error} holder={user.name} members={members} hosts={hostIds} />
   </main>
@@ -60,12 +59,17 @@ const hostIds = form && error ? [...new Set([user.member!.id, ...form.getAll("ho
 <style>
   main {
     display: grid;
-    gap: 3.5rem;
-    padding-block: 3rem;
+    gap: 32px;
+    padding-block: 24px;
   }
 
-  header {
-    display: grid;
-    gap: 1.2rem;
+  header p {
+    margin: 4px 0 0;
+  }
+
+  @media (max-width: 860px) {
+    header p {
+      display: none;
+    }
   }
 </style>

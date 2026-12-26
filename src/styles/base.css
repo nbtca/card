@@ -29,8 +29,6 @@
   --warn: light-dark(#8f5a00, #f0c36a);
   --bad: light-dark(#b4232d, #ff9696);
   --sans: -apple-system, system-ui, "PingFang SC", "Source Han Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
-  --display: var(--sans);
-  --wide: var(--sans);
   --ease: cubic-bezier(0.2, 0.9, 0.25, 1);
   background: var(--bg);
   color: var(--fg);
@@ -110,10 +108,6 @@ p {
   max-width: 1192px;
   margin-inline: auto;
   padding-inline: 16px;
-}
-
-.title {
-  font-size: 34px;
 }
 
 .lede,
@@ -314,36 +308,148 @@ p {
   }
 }
 
+/* A page with one thing to say: nothing found, no access, something failed. */
+.message {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  min-height: 66svh;
+  text-align: center;
+}
+
+.message h1 {
+  font-size: 28px;
+}
+
+.message p {
+  margin: 0;
+  max-width: 26em;
+  color: var(--muted);
+  text-wrap: balance;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.message .actions {
+  justify-content: center;
+  margin-top: 12px;
+}
+
+/* A row that opens to show more. */
+.fold {
+  padding-inline: 16px;
+  border-radius: 20px;
+  background: var(--surface);
+}
+
+.fold summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 50px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold summary svg {
+  width: 16px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: rotate 0.25s var(--ease);
+}
+
+.fold[open] {
+  padding-bottom: 18px;
+}
+
+.fold[open] summary {
+  margin-bottom: 10px;
+}
+
+.fold[open] summary svg {
+  rotate: 90deg;
+}
+
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--select);
+  color: var(--glow);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sheet {
+  width: min(26rem, calc(100vw - 32px));
+  max-height: calc(100svh - 32px);
+  margin: auto;
+  padding: 24px;
+  border: 0;
+  border-radius: 28px;
+  overflow: auto;
+  background: var(--surface);
+  color: var(--fg);
+}
+
+.sheet::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+.popup {
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.16);
+}
+
 .form {
   display: grid;
-  gap: 1.25rem;
+  gap: 20px;
 }
 
 .form label {
   display: grid;
-  gap: 0.5rem;
-  font-size: 0.88rem;
-  color: var(--muted);
+  gap: 8px;
+  font-size: 15px;
 }
 
-.form :is(input:not([type="checkbox"], [type="range"], [type="file"]), textarea, select) {
+.form :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, select) {
   width: 100%;
-  min-height: 2.9rem;
-  padding: 0.65rem 0.95rem;
-  border: 1px solid var(--line);
-  border-radius: 0.9rem;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
   background: var(--field);
   color: var(--fg);
-  font: inherit;
-  font-size: 0.95rem;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  font: 17px/1.4 var(--sans);
+}
+
+.form ::placeholder {
+  color: var(--faint);
 }
 
 /* The shared field rule above outranks a bare `.form select`, so match its specificity. */
 .form select:not([multiple]) {
   appearance: none;
-  padding-right: 2.75rem;
-  background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5'/%3E%3C/svg%3E") no-repeat right 1.1rem center / 0.7rem;
+  padding-right: 38px;
+  background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5'/%3E%3C/svg%3E") no-repeat right 14px center / 11px;
 }
 
 @supports (appearance: base-select) {
@@ -362,18 +468,19 @@ p {
   }
 
   .form ::picker(select) {
-    margin-block: 0.35rem;
-    padding: 0.35rem;
+    margin-block: 6px;
+    padding: 6px;
     border: 1px solid var(--line);
-    border-radius: 0.9rem;
-    background: var(--bg);
+    border-radius: 16px;
+    background: var(--surface);
     color: var(--fg);
-    box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.16);
   }
 
   .form option {
-    padding: 0.6rem 0.75rem;
-    border-radius: 0.6rem;
+    min-height: 44px;
+    padding: 10px 12px;
+    border-radius: 10px;
   }
 
   .form option::checkmark {
@@ -381,7 +488,7 @@ p {
   }
 
   .form option:is(:hover, :focus-visible) {
-    background: rgb(var(--tint) / 0.08);
+    background: var(--select);
     outline: none;
   }
 
@@ -396,113 +503,53 @@ p {
   box-shadow: 0 0 0 3px #86b5ed;
 }
 
-.form input[type="file"] {
-  font: inherit;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-
-.form input[type="file"]::file-selector-button {
-  margin-right: 0.75rem;
-  padding: 0.5rem 0.9rem;
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  background: rgb(var(--tint) / 0.06);
-  color: var(--fg);
-  font: inherit;
-  cursor: pointer;
-}
-
 .form fieldset {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 1rem;
+  gap: 16px;
   margin: 0;
-  padding: 1.1rem;
-  border: 1px solid var(--line);
-  border-radius: 1rem;
+  padding: 0;
+  border: 0;
 }
 
 .form legend {
-  padding-inline: 0.4rem;
-  font-size: 0.88rem;
-  color: var(--muted);
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 15px;
 }
 
 .form fieldset p {
   grid-column: 1 / -1;
   margin: 0;
-  font-size: 0.8rem;
-  color: var(--faint);
 }
 
-.form .check {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  color: var(--fg);
-}
-
-.form .check input {
-  width: 1.1rem;
-  height: 1.1rem;
-  accent-color: var(--glow);
-}
-
-.form > .button {
-  justify-self: start;
-}
-
-.form small {
-  font-size: 0.8rem;
+.form small,
+.form fieldset p {
+  font-size: 13px;
   color: var(--faint);
 }
 
 table {
-  display: block;
-  overflow-x: auto;
+  width: 100%;
   border-collapse: collapse;
-  font-size: 0.92rem;
+  font-size: 15px;
 }
 
 th,
 td {
-  padding: 0.75rem 1.5rem 0.75rem 0;
+  padding: 12px 24px 12px 0;
   border-bottom: 1px solid var(--line);
   text-align: left;
   white-space: nowrap;
 }
 
+tr:last-child td {
+  border-bottom: 0;
+}
+
 th {
-  font-weight: 500;
+  font-weight: 400;
   color: var(--faint);
-}
-
-tr[aria-current] td {
-  color: var(--glow);
-}
-
-.tabs {
-  display: flex;
-  gap: 0.35rem;
-  padding: 0.3rem;
-  width: fit-content;
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  background: var(--panel);
-}
-
-.tabs a {
-  padding: 0.5rem 1rem;
-  border-radius: 99px;
-  text-decoration: none;
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-
-.tabs a[aria-current] {
-  background: rgb(var(--tint) / 0.1);
-  color: var(--fg);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -15,24 +15,21 @@ const state = !pairing || pairing.expires_at < Date.now() ? "expired" : pairing.
 ---
 
 <Base title="绑定吧唧 · NBTCA">
-  <main class="wrap">
-    <div class="stage reveal">
+  <main class="wrap showcase">
+    <div class="object">
       <MemberCard member={member!} size="full" />
     </div>
-    <div class="side">
-      <header class="reveal">
-        <p class="eyebrow">Badge</p>
-        <h1>绑定吧唧</h1>
-      </header>
+    <div class="about">
+      <h1>绑定吧唧</h1>
       {state === "open" ? (
-        <div class="panel reveal" style="--i: 1" data-pair={code} data-spec={JSON.stringify(cardSpec(member!))}>
+        <div class="panel" data-pair={code} data-spec={JSON.stringify(cardSpec(member!))}>
           <p class="code" aria-label={`配对码 ${code.split("").join(" ")}`}>{code.slice(0, 4)}<span>{code.slice(4)}</span></p>
           <p class="muted">先看一眼手里的吧唧：屏幕上的配对码和这里一样，再点绑定。不一样的话别点，这个码可能来自别人的吧唧。</p>
           <button class="button" type="button" data-bind>绑定</button>
-          <p class="notice" data-status hidden />
+          <p class="muted" role="status" data-status hidden />
         </div>
       ) : (
-        <div class="panel reveal" style="--i: 1">
+        <div class="panel">
           <p>{state === "used" ? "这个配对码已经用过了。" : "配对码已过期。"}</p>
           <p class="muted">在吧唧上重新获取配对码，再用手机扫一次。</p>
         </div>
@@ -50,7 +47,7 @@ const state = !pairing || pairing.expires_at < Date.now() ? "expired" : pairing.
     const status = panel.querySelector<HTMLElement>("[data-status]")!
     const say = (text: string, error = false) => {
       status.textContent = text
-      status.classList.toggle("error", error)
+      status.classList.toggle("bad", error)
       status.hidden = false
     }
     button.addEventListener("click", async () => {
@@ -60,7 +57,7 @@ const state = !pairing || pairing.expires_at < Date.now() ? "expired" : pairing.
         const { sendCard } = await import("../lib/badgeSync")
         await sendCard(JSON.parse(panel.dataset.spec!) as CardSpec, panel.dataset.pair)
         button.hidden = true
-        say("绑定好了。吧唧几秒内会收到卡片，之后在「装扮我的卡片」里改动也会同步过去。")
+        say("绑定好了。吧唧几秒内会收到卡片，之后在“装扮我的卡片”里改动也会同步过去。")
       } catch (error) {
         button.disabled = false
         say(`没能绑定，${error instanceof Error ? error.message : error}`, true)
@@ -70,41 +67,24 @@ const state = !pairing || pairing.expires_at < Date.now() ? "expired" : pairing.
 </script>
 
 <style>
-  main {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
-    align-items: center;
-    gap: 3rem;
-    padding-block: 3rem;
-  }
-
-  .stage {
-    display: grid;
-    justify-items: center;
-  }
-
-  .side {
-    display: grid;
-    gap: 1.25rem;
-  }
-
-  h1 {
-    font-size: clamp(1.8rem, 4vw, 2.4rem);
-  }
-
   .panel {
     display: grid;
-    gap: 1rem;
-    padding: 1.5rem;
+    gap: 16px;
   }
 
   .panel p {
     margin: 0;
   }
 
+  .panel .bad {
+    color: var(--bad);
+  }
+
   .code {
-    font: 400 clamp(2.8rem, 9vw, 4rem) / 1 var(--display);
-    letter-spacing: 0.12em;
+    font-size: clamp(34px, 9vw, 44px);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.08em;
     text-align: center;
   }
 
@@ -112,14 +92,10 @@ const state = !pairing || pairing.expires_at < Date.now() ? "expired" : pairing.
     margin-left: 0.4em;
   }
 
-  @media (max-width: 899px) {
-    main {
-      grid-template-columns: 1fr;
-      gap: 2rem;
-    }
-
-    .stage {
-      order: 1;
+  /* The code has to be compared before anything else, so on a phone it comes above the card. */
+  @media (max-width: 860px) {
+    .about {
+      order: -1;
     }
   }
 </style>

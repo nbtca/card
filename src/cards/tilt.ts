@@ -24,20 +24,6 @@ function follow(card: HTMLElement) {
   }
 }
 
-function fit(word: HTMLElement) {
-  const card = word.closest<HTMLElement>("[data-card]")!
-  const target = card.clientWidth * Number(word.dataset.fit)
-  word.style.removeProperty("font-size")
-  const width = word.scrollWidth
-  if (width > target) word.style.fontSize = `${(parseFloat(getComputedStyle(word).fontSize) * target) / width}px`
-}
-
-const words = document.querySelectorAll<HTMLElement>("[data-fit]")
-const refit = () => words.forEach(fit)
-document.fonts.ready.then(refit)
-new ResizeObserver(refit).observe(document.documentElement)
-addEventListener("card:refit", refit)
-
 for (const card of document.querySelectorAll<HTMLElement>("[data-card=thumb]")) {
   const aim = follow(card)
   card.addEventListener("pointermove", (e) => {
@@ -46,16 +32,6 @@ for (const card of document.querySelectorAll<HTMLElement>("[data-card=thumb]")) 
   })
   card.addEventListener("pointerleave", () => aim(0, 0))
 }
-
-// Many looping videos on one page would decode at once; only cards on screen play.
-const videos = new IntersectionObserver((entries) => {
-  for (const { target, isIntersecting } of entries) {
-    const video = target as HTMLVideoElement
-    if (isIntersecting && motion.matches) video.play().catch(() => {})
-    else video.pause()
-  }
-})
-document.querySelectorAll("[data-card] video").forEach((v) => videos.observe(v))
 
 const stage = [...document.querySelectorAll<HTMLElement>("[data-card=stage]")]
 

@@ -56,18 +56,14 @@ const status =
 <Base title={`管理 ${event.title} · NBTCA`}>
   <main class="wrap">
     <header>
-      <p class="eyebrow reveal">Manage event</p>
-      <h1 class="title reveal" style="--i: 1">{event.title}</h1>
-      <p class="meta reveal" style="--i: 2">
-        <span class="chip" data-tone={status.tone}>{status.text}</span>
-        <span>{formatRange(event.starts_at, event.ends_at)} · {event.venue}</span>
-      </p>
+      <h1>{event.title}</h1>
+      <p class="muted"><span class="chip" data-tone={status.tone}>{status.text}</span> · {formatRange(event.starts_at, event.ends_at)} · {event.venue}</p>
     </header>
 
-    <section class="panel overview reveal" style="--i: 3">
-      <dl>
-        <div><dt>已领取</dt><dd>{passes.length}{event.capacity !== null && <small> / {event.capacity}</small>}</dd></div>
-        <div><dt>已入场</dt><dd>{entered}{passes.length > 0 && <small> / {passes.length}</small>}</dd></div>
+    <section class="overview">
+      <dl class="rows">
+        <div><dt>已领取</dt><dd>{passes.length}{event.capacity !== null && ` / ${event.capacity}`}</dd></div>
+        <div><dt>已入场</dt><dd>{entered}{passes.length > 0 && ` / ${passes.length}`}</dd></div>
       </dl>
       <div class="actions">
         <a class="action" href={`/e/${event.slug}`}>
@@ -84,7 +80,7 @@ const status =
             <summary class="action">
               <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>导出名单
             </summary>
-            <div>
+            <div class="popup">
               <a href={`/e/${event.slug}/attendees.csv?only=entered`} download>已入场的 {entered} 人</a>
               <a href={`/e/${event.slug}/attendees.csv`} download>全部 {passes.length} 人</a>
             </div>
@@ -93,8 +89,8 @@ const status =
       </div>
     </section>
 
-    <section class="panel roll reveal" style="--i: 4">
-      <div class="head">
+    <section class="panel roll">
+      <div class="head form">
         <h2>领取名单</h2>
         {passes.length > 0 && <input type="search" placeholder={info ? "搜索姓名、学号或编号" : "搜索姓名或编号"} aria-label="搜索名单" data-search />}
       </div>
@@ -135,7 +131,7 @@ const status =
     </section>
 
     <section class="edit">
-      <h2 class="reveal" style="--i: 5">编辑活动</h2>
+      <h2>编辑活动</h2>
       <EventEditor event={event} isNew={false} error={error} saved={Astro.url.searchParams.has("saved")} holder={user.name} members={members} hosts={hostIds} claimed={passes.length} />
     </section>
   </main>
@@ -176,60 +172,23 @@ const status =
 <style>
   main {
     display: grid;
-    gap: 2rem;
-    padding-block: 3rem;
+    gap: 32px;
+    padding-block: 24px;
   }
 
-  header {
-    display: grid;
-    gap: 1.2rem;
+  header p {
+    margin: 4px 0 0;
   }
 
-  .meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.6rem 1rem;
-    margin: 0;
-    color: var(--muted);
-    font-size: 0.95rem;
+  h2 {
+    font-size: 22px;
   }
 
   .overview {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
     align-items: center;
-    justify-content: space-between;
-    gap: 1.5rem;
-  }
-
-  dl {
-    display: flex;
-    gap: 2.5rem;
-    margin: 0;
-  }
-
-  dt {
-    font-size: 0.8rem;
-    color: var(--faint);
-  }
-
-  dd {
-    margin: 0.3rem 0 0;
-    font: 800 2rem / 1 var(--wide);
-    font-stretch: 125%;
-    font-variant-numeric: tabular-nums;
-  }
-
-  dd small {
-    font-size: 1rem;
-    color: var(--faint);
-  }
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: 16px 32px;
   }
 
   .menu {
@@ -244,36 +203,34 @@ const status =
     display: none;
   }
 
-  .menu div {
+  .menu .popup {
     position: absolute;
     right: 0;
-    top: calc(100% + 0.4rem);
+    top: calc(100% + 6px);
     z-index: 5;
     display: grid;
     min-width: 11rem;
-    padding: 0.35rem;
-    border: 1px solid var(--line);
-    border-radius: 0.9rem;
-    background: var(--bg);
-    box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
   }
 
-  .menu a {
-    padding: 0.6rem 0.75rem;
-    border-radius: 0.6rem;
-    font-size: 0.88rem;
+  .menu .popup a {
+    display: grid;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 12px;
+    border-radius: 10px;
+    font-size: 15px;
     text-decoration: none;
     white-space: nowrap;
   }
 
-  .menu a:is(:hover, :focus-visible) {
-    background: rgb(var(--tint) / 0.08);
+  .menu .popup a:is(:hover, :focus-visible) {
+    background: var(--select);
     outline: none;
   }
 
   .roll {
     display: grid;
-    gap: 1.25rem;
+    gap: 16px;
   }
 
   .head {
@@ -281,34 +238,15 @@ const status =
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 12px;
   }
 
   .head input {
-    width: min(100%, 16rem);
-    min-height: 2.5rem;
-    padding: 0 0.95rem;
-    border: 1px solid var(--line);
-    border-radius: 99px;
-    background: var(--field);
-    color: var(--fg);
-    font: inherit;
-    font-size: 0.9rem;
-  }
-
-  .head input:focus {
-    outline: none;
-    border-color: rgb(59 141 255 / 0.7);
-    box-shadow: 0 0 0 4px rgb(59 141 255 / 0.15);
+    width: min(100%, 18rem);
   }
 
   .scroll {
     overflow-x: auto;
-  }
-
-  table {
-    display: table;
-    width: 100%;
   }
 
   .num {
@@ -319,23 +257,31 @@ const status =
     color: var(--ok);
   }
 
-  .privacy,
-  .none {
+  .roll p {
     margin: 0;
-    font-size: 0.85rem;
+  }
+
+  .privacy {
+    font-size: 13px;
   }
 
   .none {
-    padding-top: 1rem;
+    padding-top: 16px;
   }
 
   .edit {
     display: grid;
-    gap: 1.5rem;
-    padding-top: 1.5rem;
+    gap: 24px;
   }
 
-  .edit h2 {
-    font-size: 1.5rem;
+  @media (max-width: 860px) {
+    .overview {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .menu .popup {
+      right: auto;
+      left: 0;
+    }
   }
 </style>

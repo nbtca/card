@@ -35,7 +35,7 @@ export const showcaseEvent = (): Event => {
     venue_note: "",
     share: null,
     summary: "",
-    video: null,
+    image: null,
     capacity: null,
     needs_info: 0,
     repair: 0,

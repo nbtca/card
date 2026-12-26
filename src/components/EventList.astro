@@ -25,7 +25,7 @@ const status = (e: Event) =>
     const Design = passDesign(e.design)
     const { tone, text } = status(e)
     return (
-      <li class="rise">
+      <li>
         <Design event={e} pass={null} holder="" guest size="thumb" transitionName={`pass-${e.slug}`} />
         <div class="about">
           <span class="chip" data-tone={tone}>{text}</span>

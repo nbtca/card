@@ -32,7 +32,7 @@ export interface Event {
   venue: string
   venue_note: string
   summary: string
-  video: string | null
+  image: string | null
   capacity: number | null
   needs_info: number
   repair: number
@@ -174,8 +174,6 @@ export const checkInPhase = (e: Pick<Event, "starts_at" | "ends_at">, now = Date
   now < Date.parse(e.starts_at) - CHECK_IN_LEAD ? "early" : now > Date.parse(e.ends_at) ? "ended" : "open"
 
 export const thumbKey = (key: string) => key.replace(/(\.\w+)$/, ".thumb$1")
-
-export const posterKey = (key: string) => key.replace(/\.\w+$/, ".poster.webp")
 
 export const mediaUrl = (key: string | null, size: "full" | "thumb" = "full") =>
   key ? `/media/${size === "thumb" ? thumbKey(key) : key}` : null

@@ -1,11 +1,12 @@
 ---
 import { passDesign } from "../../../cards/pass"
 import RepairTally from "../../../components/RepairTally.astro"
+import type { PosterSpec } from "../../../lib/poster"
 import SharePoster from "../../../components/SharePoster.astro"
 import Timeline from "../../../components/Timeline.astro"
 import Base from "../../../layouts/Base.astro"
 import { checkInOpensAt, checkInPhase, claimPhase, db, getEvent, hostsOf, mediaUrl, randomId, upcomingEvents, type Pass } from "../../../lib/db"
-import { formatClock, formatDate, formatDay, formatRange, formatTime, sameDay, ZONE } from "../../../lib/format"
+import { formatClock, formatDate, formatDay, formatRange, formatSerial, formatTime, sameDay } from "../../../lib/format"
 import { parseAttendee } from "../../../lib/attendee"
 import { purgePages } from "../../../lib/cache"
 import { canEdit } from "../../../lib/events"
@@ -111,7 +112,6 @@ const milestones = [
   { at: event.ends_at, label: "活动结束" },
 ].map((m) => ({ ...m, done: Date.parse(m.at) <= now }))
 const start = new Date(event.starts_at)
-const local = (options: Intl.DateTimeFormatOptions) => start.toLocaleString("en-US", { timeZone: ZONE, ...options })
 const chip = {
   upcoming: { tone: "warn", text: "即将开放领取" },
   open: { tone: "ok", text: full ? "名额已满" : "正在领取" },
@@ -243,17 +243,13 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
           )}
           <SharePoster
           label={pass ? "保存分享图" : "生成分享图"}
-          sources={{ footage: ".stage video" }}
+          sources={{ image: ".stage .thumbnail img" }}
           spec={{
-            word: event.word,
-            eyebrow: ["NBTCA Event Pass", local({ day: "numeric", month: "short", year: "numeric" })],
-            holder: pass?.name ?? "一起来吧",
-            tag: pass ? (user?.member ? "Member" : "Guest") : "Invite",
-            title: event.title,
-            facts: [
-              ["Venue", event.venue],
-              ["Date", formatDay(start)],
-              ["Time", formatClock(event.starts_at)],
+            corner: ["日期", formatDay(start)],
+            primary: ["活动", event.title],
+            rows: [
+              [["地点", event.venue], ["时间", formatClock(event.starts_at)]],
+              ...(pass ? [[[user?.member ? "社员" : "来宾", pass.name], ["编号", formatSerial(pass.serial)]] as PosterSpec["rows"][number]] : []),
             ],
             link: `${Astro.url.origin}/e/${event.slug}`,
             linkLabel: phase === "open" && !full ? "扫码领券" : "扫码看活动",
@@ -270,7 +266,7 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
       )}
       {editable && <a class="action" href={`/e/${event.slug}/edit`}>管理活动</a>}
 
-      <details class="schedule group-box">
+      <details class="fold">
         <summary>完整时间安排<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></summary>
         <Timeline steps={milestones} />
         {event.capacity !== null && (
@@ -288,7 +284,7 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
             <p class="muted">让同场的社员用相机扫这个码。</p>
             {met.length > 0 && (
               <ul>
-                {met.map((m) => <li><a href={`/members/${m.id}`}><span class="avatar" style={`--hue: ${m.hue}`}>{[...m.name][0]}</span>{m.name}</a></li>)}
+                {met.map((m) => <li><a href={`/members/${m.id}`}><span class="avatar">{[...m.name][0]}</span>{m.name}</a></li>)}
               </ul>
             )}
           </div>
@@ -339,10 +335,10 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
     notice.textContent = text
     notice.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 300 })
   }
-  addEventListener("pass:locked", () => notice?.animate([{ scale: 1 }, { scale: 1.03 }, { scale: 1 }], { duration: 300 }))
   addEventListener("pass:redeemed", (e) => {
     const at = new Date((e as CustomEvent<{ at: number }>).detail.at)
     say(`${formatClock(at)} 已入场，玩得开心。`)
+    document.querySelector(".status .chip")!.textContent = "已入场"
     document.querySelector("[data-calendar]")?.remove()
   })
 </script>
@@ -413,7 +409,7 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
 
   .keepsake p {
     margin: 0;
-    font-size: 1.05rem;
+    font-size: 17px;
   }
 
   .keepsake b {
@@ -422,7 +418,7 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
   }
 
   .keepsake small {
-    font-size: 0.82rem;
+    font-size: 13px;
     color: var(--muted);
   }
 
@@ -440,7 +436,7 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
   }
 
   .next span {
-    font-size: 0.85rem;
+    font-size: 15px;
     color: var(--muted);
   }
 
@@ -450,68 +446,18 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
   }
 
   .signin small {
-    font-size: 0.8rem;
+    font-size: 13px;
     color: var(--faint);
     text-align: center;
   }
 
-  .schedule {
-    padding-block: 0;
-  }
-
-  .schedule summary {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    min-height: 50px;
-    list-style: none;
-    cursor: pointer;
-  }
-
-  .schedule summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .schedule summary svg {
-    width: 16px;
-    fill: none;
-    stroke: var(--muted);
-    stroke-width: 2.4;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    transition: rotate 0.25s var(--ease);
-  }
-
-  .schedule[open] summary svg {
-    rotate: 90deg;
-  }
-
-  .schedule[open] {
-    padding-bottom: 18px;
-  }
-
-  .schedule[open] summary {
-    margin-bottom: 10px;
-  }
-
-  .schedule .meter {
-    margin-top: 1.25rem;
+  .fold .meter {
+    margin-top: 20px;
   }
 
   .summary {
     margin: 10px 0 0;
     text-wrap: pretty;
-  }
-
-  .avatar {
-    display: grid;
-    place-items: center;
-    width: 1.8rem;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: var(--select);
-    font-size: 0.78rem;
-    color: var(--glow);
   }
 
   .extras {
@@ -536,12 +482,12 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
   }
 
   .meet b {
-    font-size: 1.05rem;
+    font-size: 17px;
   }
 
   .meet p {
     margin: 0.35rem 0 0;
-    font-size: 0.88rem;
+    font-size: 15px;
   }
 
   .meet ul {
@@ -560,7 +506,7 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
     padding: 0.2rem 0.7rem 0.2rem 0.2rem;
     border-radius: 99px;
     background: rgb(var(--tint) / 0.06);
-    font-size: 0.82rem;
+    font-size: 13px;
     text-decoration: none;
   }
 
@@ -600,7 +546,7 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
   }
 
   .meter small {
-    font-size: 0.8rem;
+    font-size: 13px;
     color: var(--faint);
   }
 

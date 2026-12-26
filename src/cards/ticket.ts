@@ -1,4 +1,4 @@
-import { land, tear } from "../lib/sound"
+import { land } from "../lib/sound"
 
 const FIRST_POLL = 2500
 const LAST_POLL = 15000
@@ -14,13 +14,11 @@ for (const ticket of document.querySelectorAll<HTMLElement>("[data-ticket]")) {
 
   if (phase !== "open") continue
 
-  const torn = (at: number) => {
-    ticket.dataset.tearing = ""
-    if (ticket.querySelector("[data-peel]")) tear()
-    else land()
+  const redeemed = (at: number) => {
+    ticket.dataset.leaving = ""
+    land()
     const stamp = card.querySelector<HTMLElement>("[data-stamp]")!
     setTimeout(() => {
-      card.dataset.torn = ""
       card.dataset.state = "redeemed"
       stamp.hidden = false
       ticket.remove()
@@ -37,7 +35,7 @@ for (const ticket of document.querySelectorAll<HTMLElement>("[data-ticket]")) {
     try {
       const response = await fetch(`/api/pass?id=${encodeURIComponent(id)}`, { cache: "no-store" })
       const { redeemedAt } = (await response.json()) as { redeemedAt: number | null }
-      if (redeemedAt) return torn(redeemedAt)
+      if (redeemedAt) return redeemed(redeemedAt)
     } catch {}
     if (!polling) return
     timer = window.setTimeout(check, wait)
@@ -62,6 +60,5 @@ for (const ticket of document.querySelectorAll<HTMLElement>("[data-ticket]")) {
     if (!timer) check()
     if (polling && lock?.released !== false) void awake()
   })
-  if (ticket.querySelector("[data-revealed]")) start()
-  else ticket.addEventListener("pass:revealed", start, { once: true })
+  start()
 }

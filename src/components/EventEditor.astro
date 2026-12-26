@@ -1,7 +1,7 @@
 ---
 import { passDesign, passDesigns } from "../cards/pass"
 import type { Event, Member } from "../lib/db"
-import { MAX_VIDEO_MB, MAX_VIDEO_SECONDS, toLocal } from "../lib/events"
+import { toLocal } from "../lib/events"
 import { SHANGHAI, closesPresets, formatWallDay, matchCloses, matchOpens, opensPresets, parseWall, summarize, toWall } from "../lib/schedule"
 
 interface Props {
@@ -28,23 +28,33 @@ const clock = (ms: number) => toWall(ms).slice(11)
 const crossDay = day(start) !== day(end)
 ---
 
-<div class="studio">
+<div class="layout">
   <aside class="preview">
-    <Design event={event} pass={null} holder={holder} guest={false} host />
-    <p class="hint">实时预览</p>
+    <Design event={{ ...event, title: event.title || "活动名称", venue: event.venue || "地点" }} pass={null} holder={holder} guest={false} host />
+    <p class="caption">预览</p>
   </aside>
 
   <form class="sheets form" method="post" enctype="multipart/form-data">
     {error && !error.field && <p class="notice error" id="form-error">{error.error}</p>}
 
     <section class="panel">
-      <h2><span>01</span>卡面</h2>
+      <h2>券面</h2>
       <label>活动名称<input name="title" required maxlength="40" value={event.title} data-live="title" placeholder="理工维修日" {...invalid("title")} />{errorAt("title") && <p class="field-error" id="form-error">{errorAt("title")}</p>}</label>
+      <div class="picture">
+        <label class="action">
+          <span data-file>{event.image ? "更换图片" : "添加图片"}</span>
+          <input type="file" accept="image/*" data-pick />
+          <input name="image" type="file" hidden data-image />
+          <input name="share" type="file" hidden data-share />
+        </label>
+        <small>显示在活动名称旁边，会裁成正方形，可以不加。</small>
+        {errorAt("image") && <p class="field-error" id="form-error">{errorAt("image")}</p>}
+      </div>
       <label>
-        卡面大字
-        <input class="big" name="word" required maxlength="16" value={event.word} data-live="word" placeholder="fix" {...invalid("word")} />
+        印章文字
+        <input name="word" required maxlength="16" value={event.word} placeholder="fix" {...invalid("word")} />
         {errorAt("word") && <p class="field-error" id="form-error">{errorAt("word")}</p>}
-        <small>视频从字里透出，2 到 6 个字符最好。</small>
+        <small>来宾入场后，券上会盖一枚印章。2 到 6 个字符最好。</small>
       </label>
       {isNew && (
         <label>
@@ -56,7 +66,7 @@ const crossDay = day(start) !== day(end)
       )}
       {Object.keys(passDesigns).length > 1 && (
         <label>
-          卡面设计
+          券面设计
           <select name="design">
             {Object.keys(passDesigns).map((name) => <option selected={name === event.design}>{name}</option>)}
           </select>
@@ -65,7 +75,7 @@ const crossDay = day(start) !== day(end)
     </section>
 
     <section class="panel">
-      <h2><span>02</span>时间</h2>
+      <h2>时间</h2>
       <div class="schedule" data-schedule data-year={thisYear} data-claimed={claimed}>
         {(["claim_from", "claim_until", "starts_at", "ends_at"] as const).map((name) => (
           <input type="hidden" name={name} value={toLocal(event[name])} data-out={name} />
@@ -115,7 +125,7 @@ const crossDay = day(start) !== day(end)
     </section>
 
     <section class="panel">
-      <h2><span>03</span>地点与名额</h2>
+      <h2>地点与名额</h2>
       <label>地点<input name="venue" required maxlength="40" value={event.venue} data-live="venue" placeholder="图书馆一楼大厅" {...invalid("venue")} />{errorAt("venue") && <p class="field-error" id="form-error">{errorAt("venue")}</p>}</label>
       <label>
         怎么找到
@@ -165,25 +175,13 @@ const crossDay = day(start) !== day(end)
         </div>
         <div class="find">
           <input type="search" placeholder="输入名字添加社员" aria-label="添加发起人" autocomplete="off" data-find />
-          <ul data-results hidden></ul>
+          <ul class="popup" data-results hidden></ul>
         </div>
       </fieldset>
       <label>简介<textarea name="summary" rows="3" maxlength="200" placeholder="一句话介绍">{event.summary}</textarea></label>
     </section>
 
-    <section class="panel">
-      <h2><span>04</span>卡面视频</h2>
-      <label class="drop">
-        <input name="video" type="file" {...invalid("video")} accept="video/mp4,video/webm" data-live="video" data-max-mb={MAX_VIDEO_MB} data-max-seconds={MAX_VIDEO_SECONDS} />
-        <input name="poster" type="file" hidden data-poster />
-        <input name="share" type="file" hidden data-share />
-        <strong data-file>{event.video ? "更换视频" : "选择一段视频"}</strong>
-        {errorAt("video") && <p class="field-error" id="form-error">{errorAt("video")}</p>}
-        <small>{MAX_VIDEO_SECONDS} 秒、{MAX_VIDEO_MB}MB 以内的 MP4 或 WebM，不传也可以。</small>
-      </label>
-    </section>
-
-    <div class="submit" data-submit>
+    <div class="submit glass" data-submit>
       <p aria-live="polite" data-state>{error ? "还没有保存" : saved ? "已保存" : isNew ? "" : "没有未保存的修改"}</p>
       {isNew && <a class="button ghost" href="/e">取消</a>}
       <button class="button" disabled={!isNew && !error}>{isNew ? "发布活动" : "保存修改"}</button>
@@ -192,20 +190,16 @@ const crossDay = day(start) !== day(end)
 </div>
 
 <script>
+  import { formatClock, formatDay } from "../lib/format"
   import { SHANGHAI, closesAt, formatWallDay, opensAt, parseWall, scheduleError, summarize, toWall } from "../lib/schedule"
 
-  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
   const bind = (name: string, value: string) =>
     document.querySelectorAll<HTMLElement>(`.preview [data-bind=${name}]`).forEach((el) => (el.textContent = value))
-    dispatchEvent(new Event("card:refit"))
   const input = (name: string) => document.querySelector<HTMLInputElement>(`[data-live=${name}]`)!
 
-  for (const name of ["title", "venue"]) {
-    input(name).addEventListener("input", (e) => bind(name, (e.target as HTMLInputElement).value || " "))
+  for (const [name, empty] of [["title", "活动名称"], ["venue", "地点"]] as const) {
+    input(name).addEventListener("input", (e) => bind(name, (e.target as HTMLInputElement).value || empty))
   }
-  input("word").addEventListener("input", (e) => {
-    bind("word", (e.target as HTMLInputElement).value || " ")
-  })
   const schedule = document.querySelector<HTMLElement>("[data-schedule]")!
   const thisYear = Number(schedule.dataset.year)
   const claimed = Number(schedule.dataset.claimed)
@@ -255,7 +249,6 @@ const crossDay = day(start) !== day(end)
     }
     if (Number.isNaN(start)) return
     const d = new Date(start)
-    bind("date", `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`)
     bind("day", `${d.getUTCMonth() + 1}月${d.getUTCDate()}日`)
     bind("time", toWall(start).slice(11))
   }
@@ -290,52 +283,42 @@ const crossDay = day(start) !== day(end)
     })
   }
   render()
-  const picker = input("video")
+  const pick = document.querySelector<HTMLInputElement>("[data-pick]")!
   const label = document.querySelector<HTMLElement>("[data-file]")!
-  const posterInput = document.querySelector<HTMLInputElement>("[data-poster]")!
-  const reject = (text: string) => {
-    picker.value = ""
-    posterInput.value = ""
-    label.textContent = text
+  const attach = (selector: string, blob: Blob) => {
+    const files = new DataTransfer()
+    files.items.add(new File([blob], "image", { type: blob.type }))
+    document.querySelector<HTMLInputElement>(selector)!.files = files.files
   }
-
-  // Checked here because the server can only see the size; the still is grabbed for list thumbnails.
-  picker.addEventListener("change", async () => {
-    const file = picker.files?.[0]
-    posterInput.value = ""
-    if (!file) return (label.textContent = "选择一段视频")
-    if (file.size > Number(picker.dataset.maxMb) * 1024 * 1024) return reject(`视频超过 ${picker.dataset.maxMb}MB。`)
-    const video = Object.assign(document.createElement("video"), {
-      src: URL.createObjectURL(file),
-      muted: true,
-      loop: true,
-      autoplay: true,
-      playsInline: true,
-    })
-    const once = (name: string, ms: number) =>
-      new Promise<boolean>((done) => {
-        video.addEventListener(name, () => done(true), { once: true })
-        video.addEventListener("error", () => done(false), { once: true })
-        setTimeout(() => done(false), ms)
-      })
-    // Duration needs only metadata, which every browser loads; frame data may never arrive on iOS
-    // for a video outside the page, so the still is a best effort that never blocks the upload.
-    if (!(await once("loadedmetadata", 8000))) return reject("视频打不开，换成 MP4 试试。")
-    if (video.duration > Number(picker.dataset.maxSeconds)) return reject(`视频有 ${Math.round(video.duration)} 秒，需在 ${picker.dataset.maxSeconds} 秒以内。`)
-    label.textContent = file.name
-    document.querySelector<HTMLElement>(".preview [data-bind=footage]")?.replaceChildren(video)
-
-    if (video.readyState < 2 && !(await once("loadeddata", 3000))) return
-    const scale = Math.min(1, 360 / video.videoWidth)
-    const canvas = new OffscreenCanvas(Math.round(video.videoWidth * scale), Math.round(video.videoHeight * scale))
-    canvas.getContext("2d")!.drawImage(video, 0, 0, canvas.width, canvas.height)
-    const still = await canvas.convertToBlob({ type: "image/webp", quality: 0.8 })
-    if (still.type === "image/webp" && picker.files?.[0] === file) {
-      const files = new DataTransfer()
-      files.items.add(new File([still], "poster.webp", { type: "image/webp" }))
-      posterInput.files = files.files
+  // Cropped here to the square the pass shows, so a photo straight from a phone uploads in kilobytes.
+  const SIDE = 540
+  pick.addEventListener("change", async () => {
+    const file = pick.files?.[0]
+    if (!file) return
+    pick.value = ""
+    let bitmap: ImageBitmap
+    try {
+      bitmap = await createImageBitmap(file)
+    } catch {
+      label.textContent = "图片打不开，换一张"
+      return
     }
+    const canvas = new OffscreenCanvas(SIDE, SIDE)
+    const side = Math.min(bitmap.width, bitmap.height)
+    const ctx = canvas.getContext("2d")!
+    ctx.imageSmoothingQuality = "high"
+    ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, SIDE, SIDE)
+    bitmap.close()
+    const { photoBlob } = await import("../lib/canvas")
+    const blob = await photoBlob(canvas, 0.85)
+    attach("[data-image]", blob)
+    const image = new Image()
+    image.src = URL.createObjectURL(blob)
+    document.querySelector(".preview [data-bind=image]")!.replaceChildren(image)
+    label.textContent = "更换图片"
+    refresh()
   })
+
   const form = document.querySelector<HTMLFormElement>("form.sheets")!
   const limit = document.querySelector<HTMLInputElement>("[data-limit]")!
   const count = document.querySelector<HTMLElement>(".count")!
@@ -414,19 +397,16 @@ const crossDay = day(start) !== day(end)
   // The link preview is drawn from what is on screen, so it follows every save; a failure just keeps the old one.
   const sharePreview = async () => {
     const start = new Date(`${(form.querySelector("[data-out=starts_at]") as HTMLInputElement).value}:00+08:00`)
-    const footage = document.querySelector<HTMLVideoElement>(".preview video")
+    const image = document.querySelector<HTMLImageElement>(".preview .thumbnail img")
     const { drawShare } = await import("../lib/share")
-    const blob = await drawShare({
-      footage: footage && footage.readyState >= 2 ? footage : null,
-      word: (form.elements.namedItem("word") as HTMLInputElement).value,
-      title: (form.elements.namedItem("title") as HTMLInputElement).value,
-      when: start.toLocaleString("zh-CN", { month: "long", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Shanghai" }),
-      venue: (form.elements.namedItem("venue") as HTMLInputElement).value,
-    })
-    if (blob.type !== "image/webp") return
-    const files = new DataTransfer()
-    files.items.add(new File([blob], "share.webp", { type: "image/webp" }))
-    form.querySelector<HTMLInputElement>("[data-share]")!.files = files.files
+    const value = (name: string) => (form.elements.namedItem(name) as HTMLInputElement).value
+    attach("[data-share]", await drawShare({
+      image: image?.complete && image.naturalWidth ? image : null,
+      title: value("title"),
+      day: formatDay(start),
+      time: formatClock(start),
+      venue: value("venue"),
+    }))
   }
   form.addEventListener("submit", async (e) => {
     if (sending) return
@@ -445,28 +425,105 @@ const crossDay = day(start) !== day(end)
 </script>
 
 <style>
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 360px) minmax(0, 560px);
+    justify-content: center;
+    align-items: start;
+    gap: 80px;
+  }
+
+  .preview {
+    position: sticky;
+    top: 92px;
+    display: grid;
+    justify-items: center;
+    gap: 16px;
+  }
+
+  .sheets {
+    gap: 20px;
+  }
+
+  .panel {
+    display: grid;
+    gap: 20px;
+  }
+
+  h2 {
+    font-size: 20px;
+  }
+
+  .picture {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+  }
+
+  .form .picture .action {
+    position: relative;
+    display: inline-flex;
+    font-size: 17px;
+  }
+
+  .picture .action:has(:focus-visible) {
+    outline: 3px solid #86b5ed;
+    outline-offset: 3px;
+  }
+
+  [data-pick] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .slug {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .slug:focus-within {
+    border-color: var(--navy);
+    box-shadow: 0 0 0 3px #86b5ed;
+  }
+
+  .slug em {
+    padding-left: 14px;
+    font-style: normal;
+    font-size: 15px;
+    color: var(--faint);
+    white-space: nowrap;
+  }
+
+  .form .slug input {
+    padding-left: 1px;
+    border: 0;
+    box-shadow: none;
+  }
+
   .schedule {
     display: grid;
-    gap: 0.9rem;
-    padding: 1.1rem;
-    border: 1px solid var(--line);
-    border-radius: 1rem;
+    gap: 14px;
   }
 
   .row {
     display: grid;
-    grid-template-columns: 4.5rem minmax(0, 1fr);
+    grid-template-columns: 5rem minmax(0, 1fr);
     align-items: center;
-    gap: 0.75rem;
-    font-size: 0.88rem;
-    color: var(--muted);
+    gap: 12px;
+    font-size: 15px;
   }
 
   .range {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: 8px;
   }
 
   .range i {
@@ -478,16 +535,13 @@ const crossDay = day(start) !== day(end)
     position: relative;
     display: inline-flex;
     align-items: center;
-    min-height: 2.6rem;
-    padding: 0 0.95rem;
-    border: 1px solid var(--line);
-    border-radius: 0.8rem;
-    background: var(--field);
-    color: var(--fg);
-    font-size: 0.95rem;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    background: rgb(var(--tint) / 0.12);
+    font-size: 17px;
     font-variant-numeric: tabular-nums;
     cursor: pointer;
-    transition: border-color 0.2s, box-shadow 0.2s;
   }
 
   .form .pick[hidden] {
@@ -495,8 +549,7 @@ const crossDay = day(start) !== day(end)
   }
 
   .form .pick:has(input:focus-visible) {
-    border-color: rgb(59 141 255 / 0.7);
-    box-shadow: 0 0 0 4px rgb(59 141 255 / 0.15);
+    box-shadow: 0 0 0 3px #86b5ed;
   }
 
   /* The native control sits invisibly on top so a tap opens the system picker, including on iOS. */
@@ -513,24 +566,32 @@ const crossDay = day(start) !== day(end)
 
   .form .schedule select {
     width: auto;
-    min-height: 2.6rem;
   }
 
-  .schedule .cross {
-    margin-left: 5.25rem;
-    font-size: 0.85rem;
-    color: var(--muted);
+  .form .cross {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 28px;
+    margin-left: calc(5rem + 12px);
+  }
+
+  .cross input {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--glow);
   }
 
   .schedule hr {
     width: 100%;
-    margin: 0.2rem 0;
+    margin: 4px 0;
     border: 0;
     border-top: 1px solid var(--line);
   }
 
   .schedule .bad {
-    color: #ff6b4a;
+    color: var(--bad);
   }
 
   .pick .bad {
@@ -540,8 +601,7 @@ const crossDay = day(start) !== day(end)
   .summary,
   .moved {
     margin: 0;
-    font-size: 0.82rem;
-    line-height: 1.7;
+    font-size: 13px;
     color: var(--faint);
   }
 
@@ -549,25 +609,13 @@ const crossDay = day(start) !== day(end)
     color: var(--warn);
   }
 
-  @media (max-width: 520px) {
-    .row {
-      grid-template-columns: 1fr;
-      gap: 0.4rem;
-    }
-
-    .schedule .cross {
-      margin-left: 0;
-    }
-  }
-
   .group {
     display: grid;
-    border: 1px solid var(--line);
-    border-radius: 1rem;
+    border-block: 1px solid var(--line);
   }
 
   .group > * {
-    padding: 0.9rem 1.1rem;
+    padding-block: 14px;
   }
 
   .group > * + * {
@@ -578,32 +626,25 @@ const crossDay = day(start) !== day(end)
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    color: var(--fg);
-    font-size: 0.95rem;
+    gap: 16px;
+    font-size: 17px;
     cursor: pointer;
   }
 
   .switch span {
     display: grid;
-    gap: 0.25rem;
-  }
-
-  .switch small {
-    font-size: 0.8rem;
-    line-height: 1.6;
-    color: var(--faint);
+    gap: 2px;
   }
 
   .switch input {
     flex: none;
     appearance: none;
     position: relative;
-    width: 3.1rem;
-    height: 1.9rem;
+    width: 51px;
+    height: 31px;
     margin: 0;
     border-radius: 99px;
-    background: rgb(var(--tint) / 0.16);
+    background: rgb(var(--tint) / 0.28);
     cursor: pointer;
     transition: background-color 0.25s var(--ease);
   }
@@ -611,7 +652,7 @@ const crossDay = day(start) !== day(end)
   .switch input::after {
     content: "";
     position: absolute;
-    inset: 0.15rem auto 0.15rem 0.15rem;
+    inset: 2px auto 2px 2px;
     aspect-ratio: 1;
     border-radius: 50%;
     background: #fff;
@@ -620,24 +661,18 @@ const crossDay = day(start) !== day(end)
   }
 
   .switch input:checked {
-    background: var(--ok);
+    background: light-dark(#34c759, #30d158);
   }
 
   .switch input:checked::after {
-    translate: 1.2rem 0;
-  }
-
-  .switch input:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 4px rgb(59 141 255 / 0.3);
+    translate: 20px 0;
   }
 
   .form .count {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    color: var(--fg);
-    font-size: 0.95rem;
+    gap: 10px;
+    font-size: 17px;
   }
 
   .form .count[hidden] {
@@ -646,39 +681,43 @@ const crossDay = day(start) !== day(end)
 
   .form .count input {
     width: 6rem;
-    min-height: 2.5rem;
     text-align: center;
     font-variant-numeric: tabular-nums;
   }
 
   .count small {
     margin-left: auto;
-    font-size: 0.8rem;
-    color: var(--faint);
   }
 
   .group .field-error {
-    margin: 0;
     padding-top: 0;
     border-top: 0;
+  }
+
+  .field-error {
+    margin: 0;
+    font-size: 13px;
+    color: var(--bad);
+  }
+
+  .form [aria-invalid="true"] {
+    border-color: var(--bad);
   }
 
   .people {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: 8px;
   }
 
   .form .person {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    min-height: 2.2rem;
-    padding: 0 0.5rem 0 0.85rem;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 4px 0 14px;
     border-radius: 99px;
-    background: rgb(var(--tint) / 0.07);
-    color: var(--fg);
-    font-size: 0.88rem;
+    background: rgb(var(--tint) / 0.12);
   }
 
   .form .person[hidden] {
@@ -686,74 +725,66 @@ const crossDay = day(start) !== day(end)
   }
 
   .person small {
-    padding-right: 0.35rem;
-    font-size: 0.75rem;
-    color: var(--faint);
+    padding-right: 10px;
   }
 
   .person button {
     display: grid;
     place-items: center;
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 28px;
+    height: 28px;
     padding: 0;
     border: 0;
     border-radius: 50%;
     background: none;
-    color: var(--faint);
-    font-size: 1rem;
+    color: var(--muted);
+    font-size: 18px;
     line-height: 1;
     cursor: pointer;
   }
 
   .person button:hover {
-    background: rgb(var(--tint) / 0.1);
+    background: rgb(var(--tint) / 0.2);
     color: var(--fg);
   }
 
   .find {
     position: relative;
-    grid-column: 1 / -1;
   }
 
   .find ul {
     position: absolute;
     left: 0;
     right: 0;
-    top: calc(100% + 0.35rem);
+    top: calc(100% + 6px);
     z-index: 5;
     display: grid;
     margin: 0;
-    padding: 0.35rem;
-    border: 1px solid var(--line);
-    border-radius: 0.9rem;
-    background: var(--bg);
-    box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
     list-style: none;
   }
 
   .find button {
     width: 100%;
-    padding: 0.6rem 0.75rem;
+    min-height: 44px;
+    padding: 0 12px;
     border: 0;
-    border-radius: 0.6rem;
+    border-radius: 10px;
     background: none;
     color: var(--fg);
     font: inherit;
-    font-size: 0.9rem;
     text-align: left;
     cursor: pointer;
   }
 
   .find li:first-child button,
   .find button:is(:hover, :focus-visible) {
-    background: rgb(var(--tint) / 0.08);
+    background: var(--select);
     outline: none;
   }
 
   .find .empty {
-    padding: 0.6rem 0.75rem;
-    font-size: 0.85rem;
+    padding: 10px 12px;
+    font-size: 15px;
     color: var(--faint);
   }
 
@@ -762,171 +793,28 @@ const crossDay = day(start) !== day(end)
     grid-column: 1 / -1;
   }
 
-  .field-error {
-    margin: 0;
-    font-size: 0.82rem;
-    color: var(--bad);
-  }
-
-  .form [aria-invalid="true"] {
-    border-color: rgb(255 107 74 / 0.7);
-  }
-
-  .studio {
-    display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    align-items: start;
-    gap: 3rem 4rem;
-  }
-
-  .preview {
-    position: sticky;
-    top: 7rem;
-    display: grid;
-    justify-items: center;
-    gap: 1.5rem;
-    padding-block: 1rem;
-  }
-
-  .preview::before {
-    content: "";
-    position: absolute;
-    inset: 5% 0 15%;
-    z-index: -1;
-    background: radial-gradient(closest-side, rgb(59 141 255 / 0.3), transparent);
-    filter: blur(30px);
-  }
-
-  .preview :global(video) {
-    position: absolute;
-    inset: -6%;
-    width: 112%;
-    height: 112%;
-    object-fit: cover;
-    translate: calc(var(--x, 0) * -4cqi) calc(var(--y, 0) * -4cqi);
-  }
-
-  .hint {
-    margin: 0;
-    font-size: 0.8rem;
-    color: var(--faint);
-  }
-
-  .sheets {
-    gap: 1.25rem;
-  }
-
-  .panel {
-    display: grid;
-    gap: 1.25rem;
-  }
-
-  h2 {
-    display: flex;
-    align-items: baseline;
-    gap: 0.75rem;
-    font-size: 1.15rem;
-  }
-
-  h2 span {
-    font: 800 0.8rem / 1 var(--wide);
-    font-stretch: 125%;
-    color: var(--glow);
-  }
-
-  .form .big {
-    min-height: 3.6rem;
-    font: 900 1.6rem / 1 var(--wide);
-    font-stretch: 125%;
-    letter-spacing: -0.02em;
-  }
-
-  .slug {
-    display: flex;
-    align-items: center;
-    border: 1px solid var(--line);
-    border-radius: 0.9rem;
-    background: var(--field);
-    overflow: hidden;
-  }
-
-  .slug em {
-    padding-left: 0.95rem;
-    font-style: normal;
-    font-size: 0.85rem;
-    color: var(--faint);
-    white-space: nowrap;
-  }
-
-  .form .slug input {
-    border: 0;
-    background: none;
-    box-shadow: none;
-    padding-left: 0.1rem;
-  }
-
-  .note {
-    margin-top: -0.75rem;
-    font-size: 0.8rem;
-    color: var(--faint);
-  }
-
-  .drop {
-    position: relative;
-    justify-items: center;
-    padding: 2rem 1rem;
-    border: 1px dashed rgb(var(--tint) / 0.2);
-    border-radius: 1rem;
-    text-align: center;
-    cursor: pointer;
-    transition: border-color 0.2s, background 0.2s;
-  }
-
-  .drop:hover {
-    border-color: var(--glow);
-    background: rgb(59 141 255 / 0.05);
-  }
-
-  .drop input {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-
-  .drop strong {
-    color: var(--fg);
-  }
-
   .submit {
     position: sticky;
-    bottom: max(1rem, env(safe-area-inset-bottom));
+    bottom: max(16px, env(safe-area-inset-bottom));
     z-index: 4;
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0.6rem 0.6rem 0.6rem 1.25rem;
-    border: 1px solid var(--line);
+    gap: 12px;
+    padding: 6px 6px 6px 22px;
     border-radius: 99px;
-    background: color-mix(in srgb, var(--bg) 92%, transparent);
-    backdrop-filter: blur(20px) saturate(1.4);
-    box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.3);
   }
 
   .submit p {
     flex: 1;
     margin: 0;
-    font-size: 0.85rem;
-    color: var(--faint);
-  }
-
-  .submit .button {
-    min-height: 2.6rem;
+    font-size: 15px;
+    color: var(--muted);
   }
 
   @media (max-width: 900px) {
-    .studio {
-      grid-template-columns: 1fr;
+    .layout {
+      grid-template-columns: minmax(0, 560px);
+      gap: 32px;
     }
 
     .preview {
@@ -934,9 +822,18 @@ const crossDay = day(start) !== day(end)
     }
   }
 
-  @media (max-width: 640px) {
-    .preview :global(.pass-card) {
-      width: min(240px, 70vw);
+  @media (max-width: 520px) {
+    .panel {
+      padding: 20px 16px;
+    }
+
+    .row {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .form .cross {
+      margin-left: 0;
     }
   }
 </style>

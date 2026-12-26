@@ -36,8 +36,7 @@ const states = [
 <Base title="卡面工作台 · NBTCA">
   <main class="wrap">
     <header>
-      <p class="eyebrow">Pass designs</p>
-      <h1 class="title">卡面工作台</h1>
+      <h1>卡面工作台</h1>
       <p class="lede">
         <code>src/cards/passes/</code> 里的每个设计在一张券会经历的五种状态下并排摆在这里。新写一个设计，先在这里看它每一步是否都成立。
       </p>
@@ -56,7 +55,7 @@ const states = [
       </section>
     ))}
     <section>
-      <h2>stamps</h2>
+      <h2>印章</h2>
       <div class="stamps">
         {samples.map((e, i) => <Stamp event={e} seed={`sample-${i}`} />)}
       </div>
@@ -73,7 +72,7 @@ const states = [
 
   header {
     display: grid;
-    gap: 1.1rem;
+    gap: 8px;
   }
 
   code {
@@ -84,11 +83,6 @@ const states = [
   section {
     display: grid;
     gap: 1.75rem;
-  }
-
-  h2 {
-    font: 800 1.4rem / 1 var(--wide);
-    font-stretch: 112%;
   }
 
   ol {
@@ -110,7 +104,11 @@ const states = [
     scroll-snap-align: start;
   }
 
-  p {
+  header p {
+    margin: 0;
+  }
+
+  li p {
     display: grid;
     gap: 0.3rem;
     margin: 0;
@@ -124,7 +122,7 @@ const states = [
     gap: 1.5rem;
     padding: 2rem;
     border-radius: 1.25rem;
-    background: #f6f5f1;
+    background: #fff;
   }
 
   b {

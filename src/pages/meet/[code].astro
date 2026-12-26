@@ -14,23 +14,9 @@ const message = {
 ---
 
 <Base title="认识一下 · NBTCA">
-  <main class="wrap">
+  <main class="wrap message">
     <h1>没能记下</h1>
-    <p class="muted">{message}</p>
-    {outcome.event && <a class="button ghost" href={`/e/${outcome.event}`}>回到活动</a>}
+    <p>{message}</p>
+    {outcome.event && <div class="actions"><a class="button" href={`/e/${outcome.event}`}>回到活动</a></div>}
   </main>
 </Base>
-
-<style>
-  main {
-    display: grid;
-    justify-items: center;
-    gap: 1rem;
-    padding-block: 6rem;
-    text-align: center;
-  }
-
-  h1 {
-    font-size: 1.8rem;
-  }
-</style>

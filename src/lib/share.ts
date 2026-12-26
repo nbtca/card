@@ -1,53 +1,40 @@
-import { aurora, cover, fit, font, INK, MUTED, PAPER, SANS, spaced, WIDE } from "./poster"
+import { clip, cover, drawSeal, font, NAVY, PALE, photoBlob, wrap } from "./canvas"
 
 export interface ShareSpec {
-  footage: HTMLVideoElement | HTMLImageElement | null
-  word: string
+  image: HTMLImageElement | null
   title: string
-  when: string
+  day: string
+  time: string
   venue: string
 }
 
 const W = 1200
 const H = 630
 
-// Chat apps crop link previews to roughly 1.91:1, so everything that matters stays inside the middle.
+// The collapsed pass, at the 1.91:1 that chat apps crop link previews to.
 export async function drawShare(spec: ShareSpec) {
-  await Promise.all([document.fonts.load(font(900, 100, `"Archivo"`)), document.fonts.ready])
   const canvas = new OffscreenCanvas(W, H)
   const ctx = canvas.getContext("2d")!
-  ctx.fillStyle = PAPER
+  ctx.fillStyle = NAVY
   ctx.fillRect(0, 0, W, H)
-
-  const art = new OffscreenCanvas(W, 360)
-  const a = art.getContext("2d")!
-  if (spec.footage) cover(a, spec.footage, W, 360)
-  else aurora(a, W, 360)
-  const sheet = new OffscreenCanvas(W, 360)
-  const s = sheet.getContext("2d")!
-  s.fillStyle = PAPER
-  s.fillRect(0, 0, W, 360)
-  s.globalCompositeOperation = "destination-out"
-  s.fontStretch = "expanded"
-  s.font = font(900, fit(s, spec.word, 900, 300, W - 160, WIDE), WIDE)
-  s.textAlign = "center"
-  s.textBaseline = "middle"
-  s.fillText(spec.word, W / 2, 200)
-  a.drawImage(sheet, 0, 0)
-  ctx.drawImage(art, 0, 0)
-
-  ctx.fillStyle = INK
   ctx.textBaseline = "alphabetic"
-  ctx.font = font(800, fit(ctx, spec.title, 800, 56, W - 160, SANS), SANS)
-  ctx.fillText(spec.title, 80, 450)
-  ctx.fillStyle = MUTED
-  ctx.font = font(600, 30, SANS)
-  ctx.fillText(`${spec.when} · ${spec.venue}`, 80, 505, W - 160)
-  ctx.fillStyle = "rgb(11 13 18 / 0.14)"
-  ctx.fillRect(80, 545, W - 160, 2)
-  ctx.fillStyle = MUTED
-  ctx.font = font(700, 18, WIDE)
-  spaced(ctx, "NBTCA EVENT PASS", 80, 590, 4)
-  spaced(ctx, "CARD.NBTCA.SPACE", W - 80, 590, 4, "right")
-  return canvas.convertToBlob({ type: "image/webp", quality: 0.85 })
+
+  await drawSeal(ctx, 72, 64, 96)
+  ctx.fillStyle = "#fff"
+  ctx.font = font(600, 44)
+  ctx.fillText("NBTCA", 192, 128)
+  ctx.textAlign = "right"
+  ctx.font = font(400, 44)
+  ctx.fillText(`${spec.day} ${spec.time}`, W - 72, 128)
+
+  if (spec.image) cover(ctx, spec.image, W - 72 - 250, H - 72 - 250, 250, 250, 20)
+  const width = W - 144 - (spec.image ? 300 : 0)
+  ctx.textAlign = "left"
+  ctx.fillStyle = PALE
+  ctx.font = font(400, 40)
+  ctx.fillText(clip(ctx, spec.venue, width), 72, H - 84)
+  ctx.fillStyle = "#fff"
+  ctx.font = font(500, 84)
+  wrap(ctx, spec.title, width, 2).reverse().forEach((line, i) => ctx.fillText(line, 72, H - 164 - i * 100))
+  return photoBlob(canvas, 0.88)
 }

@@ -9,7 +9,7 @@ type Props = PassProps
 // Lists show it collapsed, as Wallet's stack does, with only what tells one pass from another.
 const { event, pass, holder, guest, size = "full", transitionName, host } = Astro.props
 const Tag = size === "thumb" ? "a" : "div"
-const { state, day, time, serial, poster, qr, checkIn, opensAt, showCode } = ticket(Astro.props, Astro.url.origin)
+const { state, day, time, serial, image, qr, checkIn, opensAt, showCode } = ticket(Astro.props, Astro.url.origin)
 const live = size === "full" && state === "valid"
 const hint = { preview: "领取后显示入场码", valid: "开场前一小时\n显示入场码", redeemed: "已入场", expired: "活动已结束", host: "主办" }[state]
 ---
@@ -44,7 +44,7 @@ const hint = { preview: "领取后显示入场码", valid: "开场前一小时\n
         </header>
         <div class="primary">
           <dl><div><dt>活动</dt><dd data-bind="title">{event.title}</dd></div></dl>
-          <div class="thumbnail" data-bind="footage">{poster && <img src={poster} alt="" decoding="async" onerror="this.remove()" />}</div>
+          <div class="thumbnail" data-bind="image">{image && <img src={image} alt="" decoding="async" onerror="this.remove()" />}</div>
         </div>
         <dl class="fields">
           <div><dt>地点</dt><dd data-bind="venue">{event.venue}</dd></div>
@@ -63,7 +63,7 @@ const hint = { preview: "领取后显示入场码", valid: "开场前一小时\n
           {state !== "redeemed" && (
             <div class:list={["panel-code", { quiet: !showCode }]} {...live && { "data-ticket": pass!.id, "data-check-in": checkIn, "data-opens": opensAt }}>
               {showCode
-                ? <svg class="qr" viewBox={`0 0 ${qr.size} ${qr.size}`} shape-rendering="crispEdges" role="img" aria-label="入场码" data-revealed><path d={qr.path} /></svg>
+                ? <svg class="qr" viewBox={`0 0 ${qr.size} ${qr.size}`} shape-rendering="crispEdges" role="img" aria-label="入场码"><path d={qr.path} /></svg>
                 : hint}
             </div>
           )}
@@ -219,7 +219,7 @@ const hint = { preview: "领取后显示入场码", valid: "开场前一小时\n
     display: none;
   }
 
-  .thumbnail :global(:is(img, video)) {
+  .thumbnail :global(img) {
     display: block;
     width: 100%;
     height: 100%;
@@ -317,7 +317,7 @@ const hint = { preview: "领取后显示入场码", valid: "开场前一小时\n
     animation: arrive 0.35s var(--ease);
   }
 
-  [data-tearing] {
+  [data-leaving] {
     opacity: 0;
     transition: opacity 0.5s;
   }

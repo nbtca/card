@@ -54,30 +54,27 @@ const layouts = [
 
 <Base title={member ? "装扮我的卡片 · NBTCA" : "我的票夹 · NBTCA"}>
   {member ? (
-  <main class="wrap">
-    <div class="stage">
+  <main>
+    <div class="canvas">
       <MemberCard member={member} size="full" editable />
-      <p class="hint">{member.photo ? "拖动照片调整位置，点击卡片看背面" : "点击卡片看背面"}</p>
+      <p>{member.photo ? "拖动照片调整位置，点击卡片看背面" : "点击卡片看背面"}</p>
     </div>
 
     <div class="editor">
-      <header class="reveal">
-        <p class="eyebrow">Customize</p>
+      <header>
         <h1>装扮我的卡片</h1>
-        <p class="muted">姓名和代号来自 Logto 账号。</p>
+        <p>姓名和代号来自 Logto 账号。</p>
       </header>
 
-      {saved && <p class="notice reveal">已保存。</p>}
-
-      <form class="form reveal" style="--i: 1" method="post" data-editor data-ratio={member.photo_ratio}>
-        <section class="panel form">
+      <form class="form" method="post" data-editor data-ratio={member.photo_ratio}>
+        <section class="form">
           <div class="photo-row">
             <h2>照片</h2>
-            <label class="button ghost">
-              <span data-pick-label>{member.photo ? "更换照片" : "上传照片"}</span>
+            <label class="action">
+              <span>{member.photo ? "更换照片" : "上传照片"}</span>
               <input type="file" accept="image/png,image/webp,image/jpeg" data-pick />
             </label>
-            {member.photo && <button class="button ghost" type="button" data-remove>移除</button>}
+            {member.photo && <button class="action" type="button" data-remove>移除</button>}
           </div>
           <fieldset class="layouts">
             <legend>照片版式</legend>
@@ -103,12 +100,12 @@ const layouts = [
           </label>
           <input name="shift_x" type="hidden" value={member.shift_x} />
           <input name="shift_y" type="hidden" value={member.shift_y} />
-          <div class="row">
+          <div class="tools">
             <button class="action" type="button" data-reset disabled={!member.photo}>重置裁切</button>
             <button class="action" type="button" data-grid-toggle aria-pressed="false">显示网格</button>
           </div>
         </section>
-        <section class="panel form">
+        <section class="form">
           <label>
             个性签名
             <input name="motto" maxlength="40" value={member.motto ?? ""} placeholder="写一句话，显示在社员页" />
@@ -120,39 +117,39 @@ const layouts = [
             <label>GitHub<input name="github" maxlength="39" value={member.github ?? ""} placeholder="用户名" /></label>
           </div>
         </section>
-        <p class="notice" role="status" data-status hidden />
-        <button class="button save">保存</button>
+        <footer>
+          <p role="status" data-status hidden={!saved}>{saved && "已保存"}</p>
+          <button class="button save">保存</button>
+        </footer>
       </form>
 
       {badges > 0 && (
-        <section class="panel badges reveal" style="--i: 3" data-badges data-spec={JSON.stringify(cardSpec(member))} data-sync={saved ? "" : undefined}>
+        <section class="badges" data-badges data-spec={JSON.stringify(cardSpec(member))} data-sync={saved ? "" : undefined}>
           <div class="text">
             <strong>已绑定 {badges} 台吧唧</strong>
             <span data-badge-status>改动卡片后会自动同步过去。</span>
           </div>
-          <button class="button ghost" type="button" data-unbind>解绑</button>
+          <button class="action" type="button" data-unbind>解绑</button>
         </section>
       )}
     </div>
   </main>
   ) : (
     <header class="wrap guest">
-      <p class="eyebrow reveal">Tickets</p>
-      <h1 class="title reveal" style="--i: 1">我的票夹</h1>
-      <p class="lede reveal" style="--i: 2">领过的券和入场记录都留在这里。</p>
+      <h1>我的票夹</h1>
+      <p class="lede">领过的券和入场记录都留在这里。</p>
     </header>
   )}
   <section class="wrap passes">
-    {kept.length > 0 && <a class="button ghost recap-link" href="/recap">年度回顾</a>}
-    {upcoming.length > 0 && <PassShelf stubs={upcoming} guest={!member} eyebrow="Upcoming" title="待入场" lede="到场后打开券，把入场码给工作人员扫。" />}
+    {upcoming.length > 0 && <PassShelf stubs={upcoming} guest={!member} title="待入场" lede="到场后打开券，把入场码给工作人员扫。" />}
     <PassShelf
       stubs={kept}
       guest={!member}
-      eyebrow="Ticket stubs"
-      title={kept.length ? `票夹 · ${kept.length} 场` : "票夹"}
-      lede="入过场的券都留在这里。"
+      title="票夹"
+      lede={kept.length ? `去过 ${kept.length} 场活动。` : undefined}
       empty="还没有入场过的活动。"
     />
+    {kept.length > 0 && <a class="button ghost recap-link" href="/recap">看年度回顾</a>}
   </section>
 </Base>
 
@@ -328,175 +325,167 @@ const layouts = [
 </script>
 
 <style>
-  .badges {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 1.25rem 1.5rem;
-  }
-
-  .badges .text {
-    display: grid;
-    gap: 0.25rem;
-  }
-
-  .badges span {
-    color: var(--muted);
-    font-size: 0.9rem;
-  }
-
+  /* The editor keeps the layout of NBTCA Card Studio: the card on a dotted sheet, its settings in a column. */
   main {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-    gap: 3rem 4rem;
-    padding-block: 3rem;
+    grid-template-columns: minmax(0, 1fr) 370px;
+    margin-top: -68px;
+    border-bottom: 1px solid var(--line);
   }
 
-  .recap-link {
-    justify-self: start;
-  }
-
-  .guest {
-    display: grid;
-    gap: 1.2rem;
-    padding-block: 4rem 0;
-  }
-
-  .passes {
-    display: grid;
-    gap: 5rem;
-    padding-block: 3rem 5rem;
-  }
-
-  .stage {
+  .canvas {
     position: sticky;
-    top: 7rem;
+    top: 0;
     display: grid;
+    align-content: center;
     justify-items: center;
-    gap: 1.25rem;
+    gap: 20px;
+    height: 100svh;
+    padding: 84px 24px 24px;
+    background: radial-gradient(var(--dot) 0.85px, transparent 0.95px) 0 0 / 18px 18px light-dark(#f3f6fb, #0b0c0f);
   }
 
-  .stage::before {
-    content: "";
-    position: absolute;
-    inset: 5% 0 10%;
-    z-index: -1;
-    background: radial-gradient(closest-side, rgb(59 141 255 / 0.22), transparent);
-    filter: blur(30px);
-  }
-
-  .hint {
+  .canvas p {
     margin: 0;
-    font-size: 0.82rem;
-    color: var(--faint);
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .canvas :global([data-photo]) {
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .canvas :global([data-photo]:active) {
+    cursor: grabbing;
   }
 
   .editor {
     display: grid;
-    gap: 1.5rem;
+    align-content: start;
+    padding: 92px 24px 0;
+    background: var(--surface);
   }
 
-  header {
+  .editor header {
     display: grid;
-    gap: 0.8rem;
+    gap: 4px;
   }
 
-  header h1 {
-    font-size: clamp(2rem, 4vw, 2.8rem);
+  .editor h1 {
+    font-size: 24px;
   }
 
-  header p {
+  .editor h2 {
+    margin-right: auto;
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .editor header p {
     margin: 0;
-    line-height: 1.7;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .editor section {
+    gap: 16px;
+    padding-block: 24px;
+  }
+
+  .editor .form > section + section,
+  .badges {
+    border-top: 1px solid var(--line);
+  }
+
+  .editor > .form {
+    gap: 0;
+  }
+
+  .editor :is(input:not([type="radio"], [type="range"]), .action) {
+    min-height: 40px;
+    border-radius: 10px;
+    font-size: 15px;
+  }
+
+  .editor .action {
+    position: relative;
+    padding-inline: 14px;
+    border: 1px solid var(--edge);
+    background: none;
+    color: var(--fg);
+  }
+
+  .editor .action[aria-pressed="true"] {
+    border-color: var(--glow);
+    background: var(--select);
+    color: var(--glow);
+  }
+
+  .photo-row,
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tools .action {
+    flex: 1;
+  }
+
+  .hint {
+    margin: -8px 0 0;
+    font-size: 13px;
+    color: var(--faint);
   }
 
   .pair {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
-  }
-
-  .stage :global([data-photo]) {
-    cursor: grab;
-    touch-action: none;
-  }
-
-  .stage :global([data-photo]:active) {
-    cursor: grabbing;
-  }
-
-  .photo-row,
-  .row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.6rem;
-  }
-
-  .photo-row h2 {
-    margin-right: auto;
-    font-size: 1.15rem;
-  }
-
-  .photo-row .button {
-    display: inline-flex;
-    min-height: 2.3rem;
-    padding-inline: 1rem;
-    color: var(--fg);
-    font-size: 0.85rem;
+    gap: 16px 12px;
   }
 
   [data-pick],
   .layouts input {
     position: absolute;
+    inset: 0;
+    width: 100%;
     opacity: 0;
     pointer-events: none;
   }
 
-  .photo-row .button:has(:focus-visible),
+  .photo-row .action:has(:focus-visible),
   .layouts label:has(:focus-visible) {
     outline: 3px solid #86b5ed;
-    outline-offset: 3px;
+    outline-offset: 2px;
   }
 
-  .layouts {
-    display: grid;
+  .editor .layouts {
     grid-template-columns: 1fr 1fr;
-    gap: 0.75rem;
-    margin: 0;
-    padding: 0;
-    border: 0;
+    gap: 8px;
   }
 
-  .layouts legend {
-    padding: 0;
-    margin-bottom: 0.5rem;
-    font-size: 0.88rem;
-    color: var(--muted);
-  }
-
-  .layouts label {
+  .editor .layouts label {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.75rem;
-    padding: 1rem;
-    border: 1px solid var(--line);
-    border-radius: 0.9rem;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--edge);
+    border-radius: 10px;
     cursor: pointer;
   }
 
-  .layouts label:has(:checked) {
+  .editor .layouts label:has(:checked) {
     border-color: var(--glow);
-    background: rgb(59 141 255 / 0.1);
-    color: var(--fg);
+    background: var(--select);
+    color: var(--glow);
   }
 
   .layouts svg {
-    width: 1.75rem;
+    width: 28px;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.4;
@@ -515,21 +504,97 @@ const layouts = [
   }
 
   .zoom-label output {
+    color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
 
   input[type="range"] {
     width: 100%;
-    accent-color: light-dark(#124689, var(--glow));
+    min-height: 28px;
+    margin: 0;
+    accent-color: var(--glow);
+  }
+
+  .badges {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .badges .text {
+    display: grid;
+    gap: 2px;
+    font-size: 15px;
+  }
+
+  .badges strong {
+    font-weight: 600;
+  }
+
+  .badges span {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .editor footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: grid;
+    gap: 8px;
+    margin-inline: -24px;
+    padding: 16px 24px max(16px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .editor footer p {
+    margin: 0;
+    font-size: 15px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .guest {
+    display: grid;
+    gap: 8px;
+    padding-block: 40px 0;
+  }
+
+  .passes {
+    display: grid;
+    gap: 56px;
+    padding-top: 56px;
+  }
+
+  .recap-link {
+    justify-self: start;
+  }
+
+  @media (pointer: coarse) {
+    .editor :is(input:not([type="radio"], [type="range"]), .action) {
+      min-height: 44px;
+    }
+
+    .editor input {
+      font-size: 17px;
+    }
   }
 
   @media (max-width: 860px) {
     main {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .stage {
+    .canvas {
       position: static;
+      height: auto;
+      padding-bottom: 32px;
+    }
+
+    .editor {
+      padding-top: 28px;
     }
   }
 </style>
