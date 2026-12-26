@@ -5,7 +5,7 @@
 }
 
 /* Colours from NBTCA Card Studio, and in dark mode from Saturday's widget.css by the same designer. One brand ink:
-   navy marks the association and what can be pressed. Other colour comes from photos and footage. */
+   navy marks the association and what can be pressed. Other colour comes from people's own photos and footage. */
 :root {
   color-scheme: light dark;
   --navy: #124689;

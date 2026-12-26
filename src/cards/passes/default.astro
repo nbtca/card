@@ -10,9 +10,7 @@ const Tag = size === "thumb" ? "a" : "div"
 const { state, day, time, serial, video, poster, qr, checkIn, opensAt, showCode } = ticket(Astro.props, Astro.url.origin)
 const live = size === "full" && state === "valid"
 const torn = state === "redeemed"
-// Full-size passes play footage, falling back to the shared clip. A list of passes shows stills and downloads no video.
-const footage = size === "full" ? (video ?? "/footage/nbtca.mp4") : null
-const still = poster ?? (video ? null : "/footage/nbtca.webp")
+// Only an event's own footage goes on its pass; without any, the paper stays blank like a member card with no photo.
 
 // The member card's 8 × 8 grid: the seal, the name line and the photo's top edge stay where they are on that card.
 // The lower two rows tear off, and hold what the member card prints on the lower part of its back.
@@ -38,11 +36,9 @@ const role = host ? "主办" : guest ? "来宾" : "社员"
       <svg class="print" viewBox={`0 0 ${W * 100} ${STUB_TOP * 100}`} aria-hidden="true">
         <text class="name" x={W * 50} y="3979" data-name data-bind="title">{event.title}</text>
       </svg>
-      <div class="footage" data-bind="footage" style={`top: ${(PHOTO_TOP / STUB_TOP) * 100}%`}>
-        {footage
-          ? <video src={footage} poster={still ?? undefined} muted loop playsinline preload="none" aria-hidden="true" />
-          : still && <img src={still} alt="" loading="lazy" decoding="async" onerror="this.remove()" />}
-      </div>
+      <div class="footage" data-bind="footage" style={`top: ${(PHOTO_TOP / STUB_TOP) * 100}%`}>{video && (size === "full"
+        ? <video src={video} poster={poster ?? undefined} muted loop playsinline preload="none" aria-hidden="true" />
+        : <img src={poster!} alt="" loading="lazy" decoding="async" onerror="this.remove()" />)}</div>
       <div class="stamp" hidden={!torn} data-stamp>
         <Stamp event={event} seed={pass?.id ?? event.slug} ink={NAVY} />
       </div>
@@ -198,6 +194,10 @@ const role = host ? "主办" : guest ? "来宾" : "社员"
     inset: 0;
     overflow: hidden;
     background: #eff4fb;
+  }
+
+  .footage:empty {
+    display: none;
   }
 
   .footage :global(:is(video, img)) {
