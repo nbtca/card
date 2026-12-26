@@ -197,6 +197,7 @@ const crossDay = day(start) !== day(end)
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
   const bind = (name: string, value: string) =>
     document.querySelectorAll<HTMLElement>(`.preview [data-bind=${name}]`).forEach((el) => (el.textContent = value))
+    dispatchEvent(new Event("card:refit"))
   const input = (name: string) => document.querySelector<HTMLInputElement>(`[data-live=${name}]`)!
 
   for (const name of ["title", "venue"]) {
@@ -204,7 +205,6 @@ const crossDay = day(start) !== day(end)
   }
   input("word").addEventListener("input", (e) => {
     bind("word", (e.target as HTMLInputElement).value || " ")
-    dispatchEvent(new Event("card:refit"))
   })
   const schedule = document.querySelector<HTMLElement>("[data-schedule]")!
   const thisYear = Number(schedule.dataset.year)

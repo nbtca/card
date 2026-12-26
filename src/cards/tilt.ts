@@ -57,17 +57,6 @@ const videos = new IntersectionObserver((entries) => {
 })
 document.querySelectorAll("[data-card] video").forEach((v) => videos.observe(v))
 
-// Moving a dedicated layer keeps the light on the compositor; a root custom property would restyle the whole page.
-const light = document.querySelector<HTMLElement>(".light")
-let lightFrame = 0
-addEventListener("pointermove", (e) => {
-  if (!light || lightFrame || e.pointerType !== "mouse") return
-  lightFrame = requestAnimationFrame(() => {
-    lightFrame = 0
-    light.style.translate = `${e.clientX}px ${e.clientY}px`
-  })
-})
-
 const stage = [...document.querySelectorAll<HTMLElement>("[data-card=stage]")]
 
 if (stage.length) {

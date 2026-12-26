@@ -9,7 +9,6 @@ export interface PassProps {
   guest: boolean
   size?: "thumb" | "full"
   transitionName?: string | null
-  anatomy?: boolean
   host?: boolean
 }
 

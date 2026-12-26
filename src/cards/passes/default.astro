@@ -1,19 +1,26 @@
 ---
-import { TEAR, ticket, type PassProps } from "../pass"
+import { H, NAVY, PHOTO_TOP, W } from "../memberCard"
+import { ticket, type PassProps } from "../pass"
 import Stamp from "../Stamp.astro"
 
 type Props = PassProps
 
-const { event, pass, holder, guest, size = "full", transitionName, anatomy, host } = Astro.props
+const { event, pass, holder, guest, size = "full", transitionName, host } = Astro.props
 const Tag = size === "thumb" ? "a" : "div"
-const { state, date, day, time, serial, video, poster, qr, checkIn, opensAt, showCode } = ticket(Astro.props, Astro.url.origin)
-const live = size === "full" && !anatomy && state === "valid"
-const torn = state === "redeemed" && !anatomy
-// Full-size passes play footage, falling back to the shared clip. Thumbnails show a still or the gradient,
-// so a list of passes downloads no video at all.
+const { state, day, time, serial, video, poster, qr, checkIn, opensAt, showCode } = ticket(Astro.props, Astro.url.origin)
+const live = size === "full" && state === "valid"
+const torn = state === "redeemed"
+// Full-size passes play footage, falling back to the shared clip. A list of passes shows stills and downloads no video.
 const footage = size === "full" ? (video ?? "/footage/nbtca.mp4") : null
-const still = size === "thumb" ? poster : null
-const units = [...event.word].reduce((sum, c) => sum + (/[⺀-￯]/.test(c) ? 1.05 : 0.78), 0)
+const still = poster ?? (video ? null : "/footage/nbtca.webp")
+
+// The member card's 8 × 8 grid: the seal, the name line and the photo's top edge stay where they are on that card.
+// The lower two rows tear off, and hold what the member card prints on the lower part of its back.
+const STUB_TOP = (H * 6) / 8
+const INSET = 4.412
+const teeth = Array.from({ length: 33 }, (_, i) => `${(100 - i * (100 / 32)).toFixed(3)}% ${i % 2 ? 100 : 98.6}%`)
+const hint = { preview: "领取后生成入场码", valid: "到场后撕开", redeemed: "", expired: "活动已结束", host: "主办" }[state]
+const role = host ? "主办" : guest ? "来宾" : "社员"
 ---
 
 <Tag
@@ -21,111 +28,50 @@ const units = [...event.word].reduce((sum, c) => sum + (/[⺀-￯]/.test(c) ? 1.
   href={size === "thumb" ? `/e/${event.slug}` : undefined}
   data-card={size === "thumb" ? "thumb" : "stage"}
   data-state={state}
-  data-anatomy={anatomy ? "" : undefined}
   data-torn={torn ? "" : undefined}
-  style={`--fit: min(34cqi, ${(84 / Math.max(units, 1)).toFixed(2)}cqi); --tear: ${TEAR}${transitionName ? `; view-transition-name: ${transitionName}` : ""}`}
+  style={`--tear: polygon(0 0, 100% 0, ${teeth.join(", ")})${transitionName ? `; view-transition-name: ${transitionName}` : ""}`}
 >
-  <div class="shadows" aria-hidden="true">
-    <span class="ambient"><i /></span>
-    <span class="contact"><i /></span>
-  </div>
   <div class="tilt">
-    <article class="card" aria-label={`${event.title} 通行证`}>
-      <div class="plane footage" data-bind="footage">
-        {footage
-          ? <video src={footage} poster={poster ?? undefined} muted loop playsinline preload="none" aria-hidden="true" />
-          : (
-              <>
-                <div class="aurora" />
-                {still && <img class="still" src={still} alt="" loading="lazy" decoding="async" onerror="this.remove()" />}
-              </>
-            )}
-      </div>
-      <div class="knockout" aria-hidden="true">
-        <div class="plane sheet" />
-        <div class="title"><span class="word" data-fit="0.84" data-bind="word">{event.word}</span></div>
-      </div>
-      <div class="plane print">
-        <div class="texture" />
-        <header class="head">
-          <span>NBTCA Event Pass</span>
-          <span data-bind="date">{date}</span>
-        </header>
-        <div class="who">
-          <span class="holo" aria-hidden="true" />
-          {holder && (
-            <>
-              <p class="name">{holder}</p>
-              <p class="role">
-                <span class="tag">{host ? "Host" : guest ? "Guest" : "Member"}</span>
-                <span data-bind="title">{event.title}</span>
-              </p>
-            </>
-          )}
-        </div>
-        <dl class="grid">
-          <div><dt>Venue</dt><dd data-bind="venue">{event.venue}</dd></div>
-          <div><dt>Date</dt><dd data-bind="day">{day}</dd></div>
-          <div><dt>Time</dt><dd data-bind="time">{time}</dd></div>
-        </dl>
-        {host && (
-          <div class="stub">
-            <span class="seal" aria-hidden="true" />
-            <div class="serial">
-              <span>{serial}</span>
-              <span>Host</span>
-              <small>{pass?.redeemed_at ? "这场活动由你发起" : checkIn === "ended" ? "没有来宾入场" : "来宾入场后计入"}</small>
-            </div>
-          </div>
-        )}
-        {!host && !live && !torn && (
-          <div class="stub">
-            <svg class="qr" viewBox={`0 0 ${qr.size} ${qr.size}`} shape-rendering="crispEdges" aria-hidden="true">
-              <path d={qr.path} />
-            </svg>
-            <div class="serial">
-              <span>{serial}</span>
-              <span>Admit one</span>
-              <small>{{ preview: "领取后生成入场码", valid: "到场后撕开", redeemed: "已入场", expired: "活动已结束", host: "" }[state]}</small>
-            </div>
-          </div>
-        )}
-        <div class="stamp" hidden={!torn} data-stamp>
-          <Stamp event={event} seed={pass?.id ?? event.slug} />
-        </div>
-      </div>
-      <div class="glare" />
-      <svg class="edge" viewBox="0 0 500 800" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M24 0H476A24 24 0 0 1 500 24V590A18 18 0 0 0 500 626V776A24 24 0 0 1 476 800H24A24 24 0 0 1 0 776V626A18 18 0 0 0 0 590V24A24 24 0 0 1 24 0ZM212 30H288A11 11 0 0 1 288 52H212A11 11 0 0 1 212 30Z" />
+    <div class="shadow" aria-hidden="true" />
+    <article class="body" aria-label={`${event.title} 活动券`}>
+      <span class="seal" />
+      <svg class="print" viewBox={`0 0 ${W * 100} ${STUB_TOP * 100}`} aria-hidden="true">
+        <text class="name" x={W * 50} y="3979" data-name data-bind="title">{event.title}</text>
       </svg>
+      <div class="footage" data-bind="footage" style={`top: ${(PHOTO_TOP / STUB_TOP) * 100}%`}>
+        {footage
+          ? <video src={footage} poster={still ?? undefined} muted loop playsinline preload="none" aria-hidden="true" />
+          : still && <img src={still} alt="" loading="lazy" decoding="async" onerror="this.remove()" />}
+      </div>
+      <div class="stamp" hidden={!torn} data-stamp>
+        <Stamp event={event} seed={pass?.id ?? event.slug} ink={NAVY} />
+      </div>
     </article>
-    {live && (
-      <div class="ticket" data-ticket={pass!.id} data-check-in={checkIn} data-opens={opensAt}>
-        <div class="under">
+    {!torn && (
+      <div class="stub" {...live && { "data-ticket": pass!.id, "data-check-in": checkIn, "data-opens": opensAt }}>
+        <svg class="print" viewBox={`0 0 ${W * 100} ${(H - STUB_TOP) * 100}`} aria-hidden="true">
+          <g fill="#404040">
+            {holder && <text x={INSET * 100} y="560" fill={NAVY}>{holder}</text>}
+            {holder && <text x={INSET * 100} y="810">{role} {serial}</text>}
+            <text x={INSET * 100} y="1230"><tspan data-bind="day">{day}</tspan> <tspan data-bind="time">{time}</tspan></text>
+            <text x={INSET * 100} y="1480" data-bind="venue">{event.venue}</text>
+          </g>
+        </svg>
+        <div class="code">
           {showCode
-            ? (
-                <>
-                  <svg class="qr" viewBox={`0 0 ${qr.size} ${qr.size}`} shape-rendering="crispEdges" aria-label="入场码">
-                    <path d={qr.path} />
-                  </svg>
-                  <div class="serial">
-                    <span>{serial}</span>
-                    <span>Admit one</span>
-                    <small>出示给工作人员扫码</small>
-                  </div>
-                </>
-              )
-            : <p class="locked">开场前一小时<br />可以撕开</p>}
-        </div>
-        <div class="frame" data-peel data-locked={showCode ? undefined : ""}>
-          <div class="fold-shade" data-peel-shade aria-hidden="true" />
-          <div class="sticker" data-peel-card>
-            <span class="seal" aria-hidden="true" />
-            <b>到场后撕开</b>
-            <small>Peel at the door · {serial}</small>
-          </div>
-          <div class="flap" aria-hidden="true"><div class="flap-back" data-peel-flap /></div>
-          <button class="peel-handle" type="button" data-peel-handle aria-label="撕开贴纸，出示入场码" />
+            ? <svg class="qr" viewBox={`0 0 ${qr.size} ${qr.size}`} shape-rendering="crispEdges" role="img" aria-label="入场码"><path d={qr.path} /></svg>
+            : <span class="blank">{live ? <>开场前一小时<br />可以撕开</> : hint}</span>}
+          {live && (
+            <div class="frame" data-peel data-locked={showCode ? undefined : ""}>
+              <div class="fold-shade" data-peel-shade aria-hidden="true" />
+              <div class="sticker" data-peel-card>
+                <span class="mark" aria-hidden="true" />
+                <b>{hint}</b>
+              </div>
+              <div class="flap" aria-hidden="true"><div class="flap-back" data-peel-flap /></div>
+              <button class="peel-handle" type="button" data-peel-handle aria-label="撕开贴纸，出示入场码" />
+            </div>
+          )}
         </div>
       </div>
     )}
@@ -133,321 +79,176 @@ const units = [...event.word].reduce((sum, c) => sum + (/[⺀-￯]/.test(c) ? 1.
 </Tag>
 
 <script>
+  import "../fitName"
   import "../peel"
   import "../ticket"
 </script>
 
 <style>
   .pass-card {
-    --ink: #0b0d12;
-    --muted: rgb(11 13 18 / 0.55);
-    --line: rgb(11 13 18 / 0.14);
-    --wide: "Archivo", system-ui, -apple-system, "PingFang SC", "Noto Sans SC", sans-serif;
-    --die: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 800' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M24 0H476A24 24 0 0 1 500 24V590A18 18 0 0 0 500 626V776A24 24 0 0 1 476 800H24A24 24 0 0 1 0 776V626A18 18 0 0 0 0 590V24A24 24 0 0 1 24 0ZM212 30H288A11 11 0 0 1 288 52H212A11 11 0 0 1 212 30Z'/%3E%3C/svg%3E");
+    --navy: #124689;
+    --notch: 2.8cqi;
     position: relative;
     display: block;
-    width: min(360px, 100%, (100svh - 10rem) * 5 / 8);
-    aspect-ratio: 5 / 8;
-    perspective: 1400px;
+    width: min(360px, 100%, (100svh - 10rem) * 53.98 / 85.6);
+    aspect-ratio: 53.98 / 85.6;
+    perspective: 1200px;
     container-type: inline-size;
-    color: var(--ink);
+    text-decoration: none;
     -webkit-touch-callout: none;
     user-select: none;
     -webkit-user-select: none;
-    rotate: -1.5deg;
-    text-decoration: none;
   }
 
   .pass-card.thumb {
     width: 100%;
-    rotate: 0deg;
+  }
+
+  .pass-card:focus-visible {
+    outline: 3px solid #86b5ed;
+    outline-offset: 3px;
+    border-radius: 5.89cqi;
   }
 
   .tilt {
     position: absolute;
     inset: 0;
-    transform: rotateX(calc(var(--y, 0) * -9deg)) rotateY(calc(var(--x, 0) * 12deg));
+    transform: rotateX(calc(var(--y, 0) * -5deg)) rotateY(calc(var(--x, 0) * 6deg));
   }
 
-  /* Blurred once and only moved as the card tilts, which a drop-shadow filter on the tilting card cannot do.
-     The blur sits on the outer span because a mask on the same element would clip it. */
-  .shadows {
+  .shadow {
     position: absolute;
     inset: 0;
-    pointer-events: none;
+    border-radius: 5.89cqi;
+    box-shadow: 0 18px 38px -12px rgb(25 53 96 / 0.21), 0 2px 6px rgb(25 53 96 / 0.09);
   }
 
-  .shadows > span {
+  .body,
+  .stub {
     position: absolute;
-    inset: 0;
-    will-change: translate;
-  }
-
-  .shadows i {
-    position: absolute;
-    inset: 0;
-    background: rgb(0 0 0 / 0.55);
-    mask: var(--die) 0 0 / 100% 100% no-repeat;
-  }
-
-  .ambient {
-    filter: blur(5cqi);
-    scale: 0.94;
-    translate: calc(var(--x, 0) * -5cqi) calc(8cqi + var(--y, 0) * -4cqi);
-    opacity: 0.8;
-  }
-
-  .contact {
-    filter: blur(1.4cqi);
-    translate: calc(var(--x, 0) * -1.2cqi) calc(1.4cqi + var(--y, 0) * -1cqi);
-    opacity: 0.6;
-  }
-
-  [data-anatomy] .shadows {
-    opacity: calc(1 - var(--e) * 4);
-  }
-
-  .card {
-    position: absolute;
-    inset: 0;
-    isolation: isolate;
-    mask: var(--die) 0 0 / 100% 100% no-repeat;
-  }
-
-  .plane {
-    position: absolute;
-    inset: 0;
-  }
-
-  .footage {
-    background: #000;
-    overflow: hidden;
-  }
-
-  .footage video,
-  .footage .still,
-  .aurora {
-    position: absolute;
-    inset: -6%;
-    width: 112%;
-    height: 112%;
-    object-fit: cover;
-    translate: calc(var(--x, 0) * -4cqi) calc(var(--y, 0) * -4cqi);
-  }
-
-  .aurora {
-    overflow: hidden;
-    background: #004b86;
-  }
-
-  .aurora::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(40% 30% at 30% 30%, rgb(47 140 255 / 0.85), transparent 70%),
-      radial-gradient(35% 30% at 70% 40%, rgb(255 79 163 / 0.8), transparent 70%);
-  }
-
-  /* Spinning a pre-drawn layer is composited; animating the gradient angle repaints every frame. */
-  .aurora::before {
-    content: "";
-    position: absolute;
-    inset: -40%;
-    background: conic-gradient(from 0deg at 50% 45%, #004b86, #00c2ff, #7b5cff, #ff6b4a, #ffd84a, #004b86);
-    animation: spin 9s linear infinite;
-    will-change: rotate;
-  }
-
-  @keyframes spin {
-    to {
-      rotate: 1turn;
-    }
-  }
-
-  :global([data-lite]) .aurora::before {
-    animation: none;
-  }
-
-  .knockout {
-    position: absolute;
-    inset: 0;
-    mix-blend-mode: screen;
-  }
-
-  .sheet {
+    inset-inline: 0;
     background: #fff;
+    mask-composite: intersect;
   }
 
-  .title {
+  .body {
+    top: 0;
+    height: 75%;
+    border-radius: 5.89cqi 5.89cqi 0 0;
+    overflow: hidden;
+    mask-image:
+      radial-gradient(circle at 0 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)),
+      radial-gradient(circle at 100% 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px));
+  }
+
+  /* Only the paper is cut, so a peeled flap can lift past the stub's edge the way a real sticker does. */
+  .stub {
+    top: 75%;
+    bottom: 0;
+    background: none;
+  }
+
+  .stub::before {
+    content: "";
     position: absolute;
-    inset: 21cqi 0 auto;
-    height: 30cqi;
-    display: grid;
-    place-items: center;
+    inset: 0;
+    border-radius: 0 0 5.89cqi 5.89cqi;
+    background: #fff;
+    mask-composite: intersect;
+    mask-image:
+      radial-gradient(circle at 0 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)),
+      radial-gradient(circle at 100% 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px));
   }
 
-  .word {
-    font: 900 var(--fit) / 0.8 var(--wide);
-    font-stretch: 125%;
-    letter-spacing: -0.02em;
-    white-space: pre;
-    color: #000;
-    font-synthesis: none;
+  .stub::after {
+    content: "";
+    position: absolute;
+    inset: 0 calc(var(--notch) + 1cqi) auto;
+    border-top: 1px dashed #cbd5e1;
   }
 
   .print {
-    padding: 0 7cqi;
-  }
-
-  .texture {
     position: absolute;
     inset: 0;
-    opacity: 0.09;
-    background: repeating-radial-gradient(circle at 50% 135%, var(--ink) 0 0.25cqi, transparent 0.25cqi 1.6cqi);
-    mask: linear-gradient(transparent 52cqi, #000 62cqi, #000 112cqi, transparent 122cqi);
-  }
-
-  .head {
-    position: absolute;
-    inset: 14cqi 7cqi auto;
-    display: flex;
-    justify-content: space-between;
-    font: 600 2.8cqi / 1 var(--wide);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-  }
-
-  .who {
-    position: absolute;
-    inset: 60cqi 7cqi auto;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    font: 176.4px Helvetica, Arial, "Source Han Sans SC", "Source Han Sans CN", "思源黑体", "PingFang SC", "Microsoft YaHei", sans-serif;
   }
 
   .name {
-    margin: 0;
-    padding-right: 26cqi;
-    font: 800 7cqi / 1.05 var(--wide);
-    font-stretch: 112%;
-    letter-spacing: -0.02em;
-    overflow-wrap: anywhere;
+    font-size: 652.6px;
+    font-weight: 500;
+    text-anchor: middle;
   }
 
-  .role {
-    display: flex;
-    align-items: center;
-    gap: 2cqi;
-    margin: 2.2cqi 0 0;
-    padding-right: 26cqi;
-    font-size: 3.4cqi;
-    color: var(--muted);
-  }
-
-  .tag {
-    flex: none;
-    padding: 0.8cqi 2.2cqi;
-    border-radius: 99px;
-    background: var(--ink);
-    color: #fff;
-    font: 700 2.5cqi / 1.2 var(--wide);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-  }
-
-  .role span:last-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .holo {
+  .seal {
     position: absolute;
-    right: -1cqi;
-    top: 50%;
-    width: 22cqi;
+    top: 29.167%;
+    left: 50%;
+    width: 41.83%;
     aspect-ratio: 1;
-    translate: 0 -50%;
-    background: linear-gradient(115deg, #f877b8, #64def7, #fbef6a, #bd84f5, #55f1d7, #f877b8)
-      calc(50% + var(--x, 0) * 50%) calc(50% + var(--y, 0) * 50%) / 320% 320%;
+    translate: -50% -50%;
+    background: var(--navy);
     mask: url("/logo.svg") center / contain no-repeat;
   }
 
-  .grid {
+  .footage {
     position: absolute;
-    inset: 90cqi 7cqi auto;
-    display: grid;
-    grid-template-columns: 1.3fr 1fr 0.8fr;
-    gap: 3cqi;
-    margin: 0;
-    padding-top: 4cqi;
-    border-top: 1px solid var(--line);
+    inset: 0;
+    overflow: hidden;
+    background: #eff4fb;
   }
 
-  .grid dt {
-    font: 600 2.4cqi / 1 var(--wide);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--muted);
+  .footage :global(:is(video, img)) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
-  .grid dd {
-    margin: 1.4cqi 0 0;
-    font-size: 3.6cqi;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-
-  .stub {
+  /* Three grid columns, against the member card's right inset. */
+  .code {
     position: absolute;
-    inset: 121.6cqi 0 0;
-    display: flex;
-    align-items: center;
-    gap: 6cqi;
-    padding: 0 9cqi;
-    border-top: 1.5px dashed var(--line);
-    margin-inline: 4cqi;
+    right: 8.17%;
+    top: 50%;
+    width: 31.37%;
+    aspect-ratio: 1;
+    translate: 0 -50%;
   }
 
   .qr {
-    flex: none;
-    width: 26cqi;
-    aspect-ratio: 1;
-    fill: var(--ink);
+    display: block;
+    width: 100%;
+    fill: var(--navy);
   }
 
-  [data-state="expired"] .stub .qr {
-    opacity: 0.25;
-  }
-
-  [data-state="preview"] .stub .qr,
-  [data-state="valid"] .stub .qr {
-    opacity: 0.18;
-    filter: blur(0.5cqi);
-  }
-
-  .serial {
+  .blank {
+    position: absolute;
+    inset: 0;
     display: grid;
-    gap: 1.6cqi;
-    font: 600 3cqi / 1 var(--wide);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    place-content: center;
+    border-radius: 2cqi;
+    background: #eff4fb;
+    color: var(--navy);
+    font-size: 3.1cqi;
+    line-height: 1.5;
+    text-align: center;
   }
 
-  .serial small {
-    font: 500 2.8cqi / 1.3 system-ui, sans-serif;
-    letter-spacing: 0.04em;
-    color: var(--muted);
+  [data-state="expired"] .blank {
+    color: #525e75;
   }
 
   .stamp {
     position: absolute;
-    left: 44cqi;
-    top: 67cqi;
-    width: 28cqi;
-    mix-blend-mode: multiply;
+    right: 8.17cqi;
+    top: 8.17cqi;
+    width: 20cqi;
   }
 
   .stamp:not([hidden]) {
-    animation: stamp 0.35s cubic-bezier(0.3, 1.6, 0.6, 1) both;
+    animation: stamp 0.35s var(--ease) both;
   }
 
   @keyframes stamp {
@@ -457,134 +258,34 @@ const units = [...event.word].reduce((sum, c) => sum + (/[⺀-￯]/.test(c) ? 1.
     }
   }
 
-  [data-state="host"] {
-    --gold: linear-gradient(115deg, #b8862b, #f6d77c, #fff4cf, #e0a93c, #f6d77c, #b8862b) calc(50% + var(--x, 0) * 50%) calc(50% + var(--y, 0) * 50%) / 300% 300%;
-  }
-
-  [data-state="host"] .tag {
-    background: var(--gold);
-    color: var(--ink);
-  }
-
-  [data-state="host"] .edge path {
-    stroke: #d9a640;
-    stroke-width: 3;
-  }
-
-  .stub .seal {
-    flex: none;
-    width: 26cqi;
-    aspect-ratio: 1;
-    background: var(--gold);
-    mask: url("/logo.svg") center / contain no-repeat;
-  }
-
-  .edge {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-  }
-
-  .edge path {
-    fill: none;
-    stroke: rgb(0 0 0 / 0.16);
-    stroke-width: 2;
-    vector-effect: non-scaling-stroke;
-  }
-
-  .glare {
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(
-      circle at calc(50% + var(--x, 0) * 45%) calc(30% + var(--y, 0) * 40%),
-      rgb(255 255 255 / 0.55),
-      transparent 55%
-    );
-    mix-blend-mode: overlay;
-    pointer-events: none;
-  }
-
-  .ticket {
-    position: absolute;
-    inset: 121.6cqi 0 0;
-  }
-
-  /* Only the paper takes the die cut: a peeled flap lifts past the stub's edge the way a real sticker does. */
-  .under {
-    position: absolute;
-    inset: 0;
-    mask: var(--die) 0 -121.6cqi / 100cqi 160cqi no-repeat;
-    display: flex;
-    align-items: center;
-    gap: 6cqi;
-    padding: 0 13cqi;
-    background: #fff;
-    border-top: 1.5px dashed var(--line);
-    color: var(--ink);
-  }
-
-  .locked {
-    margin: 0 auto;
-    font: 600 3.4cqi / 1.5 system-ui, sans-serif;
-    text-align: center;
-    color: var(--muted);
-  }
-
   .frame {
     position: absolute;
-    inset: 3.5cqi 5cqi;
+    inset: -1.5cqi;
   }
 
   .sticker {
     position: absolute;
     inset: 0;
     display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: center;
-    column-gap: 4cqi;
-    padding: 0 6cqi;
-    border-radius: 2.4cqi;
-    color: rgb(255 255 255 / 0.96);
-    background:
-      radial-gradient(circle at calc(50% + var(--x, 0) * 50%) calc(40% + var(--y, 0) * 40%), rgb(255 255 255 / 0.55), transparent 50%),
-      repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.08) 0 0.6cqi, transparent 0.6cqi 1.8cqi),
-      linear-gradient(125deg, #f877b8, #64def7, #fbef6a, #bd84f5, #55f1d7, #f877b8) calc(50% + var(--x, 0) * 60%) 50% / 300% 300%;
-    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06) inset;
+    place-content: center;
+    justify-items: center;
+    gap: 2.2cqi;
+    border-radius: 2cqi;
+    background: var(--navy);
+    color: #fff;
   }
 
-  .sticker::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: repeating-linear-gradient(calc(70deg + var(--x, 0) * 40deg + var(--y, 0) * 20deg), rgb(255 255 255 / 0.32) 0 0.25cqi, transparent 0.25cqi 0.9cqi);
-    mix-blend-mode: overlay;
-    mask: radial-gradient(circle at calc(50% + var(--x, 0) * 60%) calc(50% + var(--y, 0) * 60%), #000, transparent 70%);
-    pointer-events: none;
-  }
-
-  .sticker .seal {
-    grid-row: span 2;
-    width: 16cqi;
+  .mark {
+    width: 15cqi;
     aspect-ratio: 1;
-    background: rgb(255 255 255 / 0.9);
+    background: #fff;
     mask: url("/logo.svg") center / contain no-repeat;
   }
 
   .sticker b {
-    align-self: end;
-    font: 800 5.4cqi / 1.1 system-ui, sans-serif;
-    letter-spacing: 0.06em;
-  }
-
-  .sticker small {
-    align-self: start;
-    font: 600 2.4cqi / 1.4 var(--wide);
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    opacity: 0.85;
+    font-size: 3.3cqi;
+    font-weight: 400;
+    line-height: 1;
   }
 
   [data-revealed] :is(.sticker, .flap, .fold-shade, .peel-handle) {
@@ -604,12 +305,17 @@ const units = [...event.word].reduce((sum, c) => sum + (/[⺀-￯]/.test(c) ? 1.
     }
   }
 
-  [data-torn] .card,
-  [data-torn] .shadows i {
+  [data-torn] .body {
+    mask: none;
     clip-path: var(--tear);
   }
 
-  .ticket[data-tearing] {
+  [data-torn] .shadow {
+    bottom: 26%;
+    border-radius: 5.89cqi 5.89cqi 0 0;
+  }
+
+  .stub[data-tearing] {
     animation: tear 0.9s cubic-bezier(0.5, 0, 0.75, 0) forwards;
   }
 
@@ -625,25 +331,25 @@ const units = [...event.word].reduce((sum, c) => sum + (/[⺀-￯]/.test(c) ? 1.
     }
   }
 
-  /* The flap's shadow deepens as it lifts; the gradient stops are placed on the crease and the tip by peel.ts. */
   /* Three times the sticker in each direction, so even a deep peel's flap is never cut off by its own box. */
   .flap {
     --lift: 0;
     position: absolute;
     inset: -100%;
     pointer-events: none;
-    filter: drop-shadow(calc(var(--lift) * -2cqi) calc(0.8cqi + var(--lift) * 4cqi) calc(1cqi + var(--lift) * 5cqi) rgb(0 0 0 / calc(0.2 + var(--lift) * 0.2)));
+    filter: drop-shadow(0 calc(0.6cqi + var(--lift) * 2cqi) calc(0.8cqi + var(--lift) * 3cqi) rgb(25 53 96 / calc(0.15 + var(--lift) * 0.15)));
   }
 
+  /* peel.ts places the gradient stops on the crease and the tip. */
   .flap-back {
     position: absolute;
     inset: 0;
     background: linear-gradient(
       var(--shade-angle, 225deg),
-      #fffdf8 var(--tip, 0%),
-      #eee9df calc(var(--tip, 0%) + (var(--fold, 100%) - var(--tip, 0%)) * 0.6),
-      #c7bfb2 calc(var(--fold, 100%) - 1.2%),
-      #fffefa var(--fold, 100%)
+      #fff var(--tip, 0%),
+      #e9eef6 calc(var(--tip, 0%) + (var(--fold, 100%) - var(--tip, 0%)) * 0.6),
+      #c3cfe0 calc(var(--fold, 100%) - 1.2%),
+      #fff var(--fold, 100%)
     );
     clip-path: polygon(0 0);
   }
@@ -651,13 +357,8 @@ const units = [...event.word].reduce((sum, c) => sum + (/[⺀-￯]/.test(c) ? 1.
   .fold-shade {
     position: absolute;
     inset: 0;
-    z-index: 0;
     pointer-events: none;
-    background: linear-gradient(
-      var(--shade-angle, 225deg),
-      rgb(0 0 0 / 0.45) var(--fold, 0%),
-      transparent calc(var(--fold, 0%) + 14%)
-    );
+    background: linear-gradient(var(--shade-angle, 225deg), rgb(25 53 96 / 0.25) var(--fold, 0%), transparent calc(var(--fold, 0%) + 14%));
     clip-path: polygon(0 0);
   }
 
@@ -666,11 +367,10 @@ const units = [...event.word].reduce((sum, c) => sum + (/[⺀-￯]/.test(c) ? 1.
     right: 0;
     bottom: 0;
     z-index: 3;
-    width: 20cqi;
+    width: 18cqi;
     aspect-ratio: 1;
     padding: 0;
     border: 0;
-    border-radius: 50% 0 2.4cqi 0;
     background: none;
     cursor: grab;
     touch-action: none;
@@ -681,86 +381,7 @@ const units = [...event.word].reduce((sum, c) => sum + (/[⺀-￯]/.test(c) ? 1.
   }
 
   .peel-handle:focus-visible {
-    outline: 2px solid var(--glow, #3b8dff);
+    outline: 3px solid #86b5ed;
     outline-offset: 2px;
-  }
-
-  @property --e {
-    syntax: "<number>";
-    inherits: true;
-    initial-value: 0;
-  }
-
-  /* Masks and blend modes flatten 3D, so the exploded view moves the die cut onto each plane. */
-  [data-anatomy] .tilt {
-    transform-style: preserve-3d;
-    transform: rotateX(calc(var(--e) * 56deg + var(--y, 0) * -6deg)) rotateZ(calc(var(--e) * -34deg))
-      rotateY(calc(var(--x, 0) * 8deg)) scale(calc(1 - var(--e) * 0.18));
-  }
-
-  [data-anatomy] .card {
-    transform-style: preserve-3d;
-    isolation: auto;
-    mask: none;
-  }
-
-  [data-anatomy] :is(.footage, .sheet, .print, .glare) {
-    mask: var(--die) 0 0 / 100% 100% no-repeat;
-  }
-
-  [data-anatomy] .knockout {
-    transform-style: preserve-3d;
-  }
-
-  [data-anatomy] .sheet {
-    translate: 0 0 calc(var(--e) * 22cqi);
-    background: rgb(255 255 255 / calc(1 - var(--e) * 0.72));
-  }
-
-  [data-anatomy] .title {
-    translate: 0 0 calc(var(--e) * 44cqi);
-  }
-
-  [data-anatomy] .print {
-    translate: 0 0 calc(var(--e) * 66cqi);
-    background: rgb(255 255 255 / calc(var(--e) * 0.06));
-  }
-
-  [data-anatomy] .glare {
-    translate: 0 0 calc(var(--e) * 88cqi);
-  }
-
-  [data-anatomy][data-exploded] .knockout,
-  [data-anatomy][data-exploded] .glare {
-    mix-blend-mode: normal;
-  }
-
-  [data-anatomy][data-exploded] {
-    --ink: rgb(var(--fg-rgb) / 0.92);
-    --muted: rgb(var(--fg-rgb) / 0.6);
-    --line: rgb(var(--fg-rgb) / 0.3);
-  }
-
-  [data-anatomy][data-exploded] .word {
-    color: rgb(var(--fg-rgb));
-    text-shadow: 0 0 4cqi rgb(59 141 255 / 0.9);
-  }
-
-  [data-anatomy][data-exploded] .tag {
-    color: var(--bg);
-  }
-
-  [data-anatomy] :is(.word, .print) {
-    transition: color 0.4s, text-shadow 0.4s;
-  }
-
-  [data-anatomy][data-exploded] :is(.footage, .sheet, .print, .glare) {
-    box-shadow: 0 0 0 2px rgb(140 190 255 / calc(var(--e) * 0.7)) inset;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .aurora::before {
-      animation: none;
-    }
   }
 </style>

@@ -24,7 +24,7 @@ export const showcaseMember = (): Member => ({
 })
 
 export const showcaseEvent = (): Event => {
-  const now = new Date().toISOString()
+  const at = (hours: number) => new Date(Date.now() + hours * 36e5).toISOString()
   return {
     slug: "",
     created_by: "",
@@ -39,10 +39,10 @@ export const showcaseEvent = (): Event => {
     capacity: null,
     needs_info: 0,
     repair: 0,
-    claim_from: now,
-    claim_until: now,
-    starts_at: now,
-    ends_at: now,
+    claim_from: at(0),
+    claim_until: at(72),
+    starts_at: at(72),
+    ends_at: at(74),
     album: null,
   }
 }
