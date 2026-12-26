@@ -38,7 +38,6 @@ const note = (s: Stub) =>
         <li class="rise">
           <Design event={s} pass={stubPass(s)} holder={s.holder} guest={guest} host={!!s.host} size="thumb" transitionName={named ? `pass-${s.slug}` : null} />
           <p>
-            <b>{s.title}</b>
             <span>{note(s)}</span>
             {!s.host && <small>编号 {formatSerial(s.serial)}</small>}
             {s.album && <a href={s.album}>看相册</a>}
@@ -52,12 +51,12 @@ const note = (s: Stub) =>
 <style>
   .shelf {
     display: grid;
-    gap: 2.25rem;
+    gap: 24px;
   }
 
   header {
     display: grid;
-    gap: 0.7rem;
+    gap: 6px;
   }
 
   h2 {
@@ -70,8 +69,8 @@ const note = (s: Stub) =>
 
   ul {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
-    gap: 2.75rem 2rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+    gap: 40px 24px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -80,29 +79,22 @@ const note = (s: Stub) =>
   li {
     min-width: 0;
     display: grid;
-    gap: 1.1rem;
+    gap: 12px;
     align-content: start;
   }
 
   p {
     display: grid;
-    gap: 0.35rem;
+    gap: 2px;
     margin: 0;
-    padding-inline: 0.2rem;
-    font-size: 0.85rem;
+    padding-inline: 4px;
+    font-size: 15px;
     color: var(--muted);
-  }
-
-  b {
-    font-size: 1rem;
-    color: var(--fg);
   }
 
   p a {
     justify-self: start;
-    margin-top: 0.2rem;
     color: var(--glow);
-    font-size: 0.82rem;
     text-decoration: none;
   }
 

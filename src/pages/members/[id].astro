@@ -43,8 +43,8 @@ const facts = [
           {met.length > 0 && <div><dt>认识于</dt><dd>{met.map((e, i) => <>{i > 0 && "、"}<a href={`/e/${e.slug}`}>{e.title}</a></>)}</dd></div>}
         </dl>
         {kept.length > 0 && (
-          <ul class="stamps">
-            {kept.slice(0, 6).map((s) => <li><Stamp event={s} seed={s.pass_id} ink="var(--glow)" /></li>)}
+          <ul class="stamps group-box" aria-label="入场章">
+            {kept.slice(0, 8).map((s) => <li><Stamp event={s} seed={s.pass_id} ink="var(--glow)" /></li>)}
           </ul>
         )}
         {mine && (
@@ -85,10 +85,9 @@ const facts = [
 
   .stamps {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
     margin: 0;
-    padding: 0;
     list-style: none;
   }
 

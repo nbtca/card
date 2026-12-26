@@ -1,7 +1,7 @@
 ---
 import { passDesign } from "../cards/pass"
 import { checkInPhase, claimPhase, type Event } from "../lib/db"
-import { formatClock, formatDate, formatRange, formatShort, sameDay } from "../lib/format"
+import { formatClock, formatDay, formatShort, formatWeekday, sameDay } from "../lib/format"
 
 interface Props {
   events: Event[]
@@ -29,12 +29,10 @@ const status = (e: Event) =>
         <Design event={e} pass={null} holder="" guest size="thumb" transitionName={`pass-${e.slug}`} />
         <div class="about">
           <span class="chip" data-tone={tone}>{text}</span>
-          <a href={`/e/${e.slug}`}><h3>{e.title}</h3></a>
           <p>
             {sameDay(e.starts_at, e.ends_at)
-              ? <>{formatDate(e.starts_at)}<br />{formatClock(e.starts_at)}–{formatClock(e.ends_at)}</>
-              : formatRange(e.starts_at, e.ends_at)}
-            <br />{e.venue}
+              ? `${formatWeekday(e.starts_at)} ${formatClock(e.starts_at)}–${formatClock(e.ends_at)}`
+              : <>{formatWeekday(e.starts_at)} {formatClock(e.starts_at)} 至 <span>{formatDay(e.ends_at)} {formatClock(e.ends_at)}</span></>}
           </p>
         </div>
       </li>
@@ -45,8 +43,8 @@ const status = (e: Event) =>
 <style>
   ul {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
-    gap: 3.5rem 2.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+    gap: 40px 24px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -55,22 +53,22 @@ const status = (e: Event) =>
   @media (max-width: 560px) {
     ul {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 2.25rem 1rem;
+      gap: 28px 14px;
     }
   }
 
   li {
     min-width: 0;
     display: grid;
-    gap: 1.4rem;
+    gap: 12px;
     align-content: start;
   }
 
   .about {
     display: grid;
     justify-items: start;
-    gap: 0.6rem;
-    padding-inline: 0.25rem;
+    gap: 2px;
+    padding-inline: 4px;
   }
 
   .about .chip {
@@ -79,15 +77,15 @@ const status = (e: Event) =>
     text-overflow: ellipsis;
   }
 
-  .about a {
-    text-decoration: none;
-  }
-
   /* Safari wraps text-wrap: pretty again inside a shrink-to-fit box, so the paragraph takes the full column. */
   p {
     justify-self: stretch;
     margin: 0;
-    font-size: 13px;
+    font-size: 15px;
     color: var(--muted);
+  }
+
+  p span {
+    white-space: nowrap;
   }
 </style>

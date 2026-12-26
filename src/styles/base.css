@@ -189,7 +189,7 @@ p {
 
 .chip {
   display: inline-block;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted);
 }
 
@@ -205,7 +205,7 @@ p {
   margin: 0;
   padding: 14px 16px;
   border: 1px solid transparent;
-  border-radius: 14px;
+  border-radius: 20px;
   background: var(--surface);
   font-size: 15px;
 }
@@ -248,6 +248,13 @@ p {
 .rows a {
   color: var(--glow);
   text-decoration: none;
+}
+
+/* A group with something else inside than rows. */
+.group-box {
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--surface);
 }
 
 /* Liquid Glass, for navigation and floating controls only. --lens is the refraction lib/glass.ts adds where it works. */

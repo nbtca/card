@@ -143,13 +143,18 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
     <section class="about">
       <header>
         <h1>{event.title}</h1>
-        <span class="chip" data-tone={hosting || pass ? "ok" : chip.tone}>{hosting ? "主办" : pass?.redeemed_at ? "已入场" : pass ? "已领取" : chip.text}</span>
+        <p class="status">
+          <span class="chip" data-tone={hosting || pass ? "ok" : chip.tone}>{hosting ? "主办" : pass?.redeemed_at ? "已入场" : pass ? "已领取" : chip.text}</span>
+          {target && <span class="countdown" data-target={target.at}><span data-left>…</span>后{target.label}</span>}
+          {left !== null && left > 0 && !pass && !hosting && phase !== "closed" && !ended && <span>还剩 {left} 个名额</span>}
+        </p>
+        {summary && <p class="summary">{summary}</p>}
       </header>
 
       <dl class="rows">
         <div>
           <dt>时间</dt>
-          <dd>{sameDay(event.starts_at, event.ends_at) ? <>{formatDate(event.starts_at)}<br />{formatClock(event.starts_at)}–{formatClock(event.ends_at)}</> : formatRange(event.starts_at, event.ends_at)}</dd>
+          <dd>{sameDay(event.starts_at, event.ends_at) ? <>{formatDate(event.starts_at)}<br />{formatClock(event.starts_at)}–{formatClock(event.ends_at)}</> : <>{formatDate(event.starts_at)} {formatClock(event.starts_at)}<br />至 {formatDate(event.ends_at)} {formatClock(event.ends_at)}</>}</dd>
         </div>
         <div>
           <dt>地点</dt>
@@ -164,12 +169,6 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
       {repairFrom && Date.parse(repairFrom) <= Date.now() && <RepairTally from={repairFrom} until={event.ends_at} />}
 
       <div class="act">
-        {(target || left !== null) && (
-          <p class="status">
-            {target && <span class="countdown" data-target={target.at}><span data-left>…</span> 后{target.label}</span>}
-            {left !== null && !pass && !hosting && phase !== "closed" && !ended && <span>{left ? `还剩 ${left} 个名额` : "名额已满"}</span>}
-          </p>
-        )}
         {hosting
           ? <p class="notice">{hosting.credited_at ? "你是这场活动的发起人，主办券已计入入场次数。" : ended ? "这场活动没有来宾入场，主办券不计入入场次数。" : "你是这场活动的发起人，不用领券。第一位来宾入场后，主办券计入你的入场次数。"}</p>
           : pass
@@ -196,7 +195,7 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
                     <span>{formatDay(next[0].starts_at)} · {next[0].venue}</span>
                   </a>
                 )}
-                {!pass.redeemed_at && !ended && (
+                {!pass.redeemed_at && Date.parse(event.starts_at) > now && (
                   <a class="button" href={`/e/${event.slug}/calendar.ics`} title="开场前半小时提醒" data-calendar>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
                     加入日历
@@ -263,7 +262,6 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
         </div>
       </div>
 
-      {summary && <p class="summary">{summary}</p>}
       {event.album && !keepsake && (
         <a class="action album" href={event.album}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3" /><path d="m4 16 4.5-4.5 4 4 2.5-2.5 5 5" /><circle cx="15.5" cy="9.5" r="1.5" /></svg>
@@ -272,8 +270,8 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
       )}
       {editable && <a class="action" href={`/e/${event.slug}/edit`}>管理活动</a>}
 
-      <details class="schedule">
-        <summary>完整时间安排</summary>
+      <details class="schedule group-box">
+        <summary>完整时间安排<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></summary>
         <Timeline steps={milestones} />
         {event.capacity !== null && (
           <div class="meter" style={`--fill: ${Math.min(1, claimed / event.capacity)}`}>
@@ -283,7 +281,7 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
         )}
       </details>
       {meetQr && (
-        <div class="meet">
+        <div class="meet group-box">
           <svg class="code" viewBox={`-2 -2 ${meetQr.size + 4} ${meetQr.size + 4}`} shape-rendering="crispEdges" aria-label="认识一下的二维码"><path d={meetQr.path} /></svg>
           <div>
             <b>认识一下</b>
@@ -326,7 +324,7 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
     const tick = () => {
       const s = Math.max(0, Math.floor((target - Date.now()) / 1000))
       // Only the last day ticks; further out, a whole number of days reads calmer.
-      left.textContent = s >= 86400 ? `${Math.ceil(s / 86400)} 天` : `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`
+      left.textContent = s >= 86400 ? `${Math.ceil(s / 86400)} 天` : `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)} `
       // Signed-out visitors get a shared copy up to a minute old, so the refresh asks past it.
       if (s === 0) location.replace(`${location.pathname}?fresh`)
     }
@@ -368,14 +366,18 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
   .status {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.35rem 1rem;
     margin: 0;
-    font-size: 0.9rem;
+    font-size: 15px;
     color: var(--muted);
   }
 
-  .status .countdown {
-    color: var(--fg);
+  .status > :not(:last-child)::after {
+    content: "·";
+    margin-inline: 6px;
+    color: var(--muted);
+  }
+
+  .countdown {
     font-variant-numeric: tabular-nums;
   }
 
@@ -405,7 +407,7 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
     display: grid;
     gap: 0.35rem;
     padding: 14px 16px;
-    border-radius: 14px;
+    border-radius: 20px;
     background: var(--select);
   }
 
@@ -428,7 +430,7 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
     display: grid;
     gap: 0.25rem;
     padding: 14px 16px;
-    border-radius: 14px;
+    border-radius: 20px;
     background: var(--surface);
     text-decoration: none;
   }
@@ -454,17 +456,42 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
   }
 
   .schedule {
-    width: 100%;
+    padding-block: 0;
   }
 
   .schedule summary {
-    font-size: 0.85rem;
-    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 50px;
+    list-style: none;
     cursor: pointer;
   }
 
+  .schedule summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .schedule summary svg {
+    width: 16px;
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: rotate 0.25s var(--ease);
+  }
+
+  .schedule[open] summary svg {
+    rotate: 90deg;
+  }
+
+  .schedule[open] {
+    padding-bottom: 18px;
+  }
+
   .schedule[open] summary {
-    margin-bottom: 1.25rem;
+    margin-bottom: 10px;
   }
 
   .schedule .meter {
@@ -472,10 +499,8 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
   }
 
   .summary {
-    margin: 0;
-    max-width: 32em;
-    line-height: 1.8;
-    color: var(--muted);
+    margin: 10px 0 0;
+    text-wrap: pretty;
   }
 
   .avatar {
@@ -499,16 +524,13 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
     align-items: center;
     gap: 1.25rem;
     width: 100%;
-    padding: 1rem;
-    border: 1px solid var(--line);
-    border-radius: 10px;
   }
 
   .meet .code {
     flex: none;
     width: 7.5rem;
     aspect-ratio: 1;
-    border-radius: 0.75rem;
+    border-radius: 8px;
     background: #fff;
     fill: #124689;
   }
@@ -584,12 +606,6 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
 
   .claim {
     width: 100%;
-  }
-
-  @media (max-width: 860px) {
-    .stage :global(.pass-card) {
-      width: min(300px, 78vw);
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {

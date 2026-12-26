@@ -59,6 +59,8 @@ const Featured = passDesign(featured.design)
     margin: 16px 0 24px;
     color: var(--muted);
     font-size: clamp(17px, 2vw, 21px);
+    text-wrap: balance;
+    word-break: keep-all;
   }
 
   .actions {
@@ -88,11 +90,38 @@ const Featured = passDesign(featured.design)
   .events header {
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
+    align-items: center;
   }
 
   .events header a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     color: var(--glow);
     text-decoration: none;
+  }
+
+  /* Two cards side by side would be too small to read on a phone, so they swipe. */
+  @media (max-width: 640px) {
+    .pair {
+      grid-template-columns: repeat(2, min(280px, 74vw));
+      justify-content: start;
+      gap: 16px;
+      width: 100vw;
+      margin-inline: -16px;
+      padding: 8px 16px 48px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: 16px;
+      scrollbar-width: none;
+    }
+
+    .pair > :global(*) {
+      scroll-snap-align: start;
+    }
+
+    .events {
+      padding-top: 40px;
+    }
   }
 </style>
