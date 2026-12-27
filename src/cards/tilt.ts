@@ -9,10 +9,12 @@ const onScreen = new IntersectionObserver((entries) => {
 
 function follow(card: HTMLElement) {
   onScreen.observe(card)
-  let x = 0, y = 0, tx = 0, ty = 0, frame = 0
-  const step = () => {
-    x += (tx - x) * 0.14
-    y += (ty - y) * 0.14
+  let x = 0, y = 0, tx = 0, ty = 0, frame = 0, last = 0
+  const step = (now: number) => {
+    const pull = 1 - Math.exp(-(now - last) / 110)
+    last = now
+    x += (tx - x) * pull
+    y += (ty - y) * pull
     card.style.setProperty("--x", x.toFixed(4))
     card.style.setProperty("--y", y.toFixed(4))
     frame = Math.abs(tx - x) + Math.abs(ty - y) > 0.002 ? requestAnimationFrame(step) : 0
@@ -20,23 +22,11 @@ function follow(card: HTMLElement) {
   return (nx: number, ny: number) => {
     if (!visible.has(card)) return
     ;[tx, ty] = motion.matches ? [nx, ny] : [0, 0]
-    frame ||= requestAnimationFrame(step)
+    if (frame) return
+    last = performance.now()
+    frame = requestAnimationFrame(step)
   }
 }
-
-function fit(word: HTMLElement) {
-  const card = word.closest<HTMLElement>("[data-card]")!
-  const target = card.clientWidth * Number(word.dataset.fit)
-  word.style.removeProperty("font-size")
-  const width = word.scrollWidth
-  if (width > target) word.style.fontSize = `${(parseFloat(getComputedStyle(word).fontSize) * target) / width}px`
-}
-
-const words = document.querySelectorAll<HTMLElement>("[data-fit]")
-const refit = () => words.forEach(fit)
-document.fonts.ready.then(refit)
-new ResizeObserver(refit).observe(document.documentElement)
-addEventListener("card:refit", refit)
 
 for (const card of document.querySelectorAll<HTMLElement>("[data-card=thumb]")) {
   const aim = follow(card)
@@ -46,27 +36,6 @@ for (const card of document.querySelectorAll<HTMLElement>("[data-card=thumb]")) 
   })
   card.addEventListener("pointerleave", () => aim(0, 0))
 }
-
-// Many looping videos on one page would decode at once; only cards on screen play.
-const videos = new IntersectionObserver((entries) => {
-  for (const { target, isIntersecting } of entries) {
-    const video = target as HTMLVideoElement
-    if (isIntersecting && motion.matches) video.play().catch(() => {})
-    else video.pause()
-  }
-})
-document.querySelectorAll("[data-card] video").forEach((v) => videos.observe(v))
-
-// Moving a dedicated layer keeps the light on the compositor; a root custom property would restyle the whole page.
-const light = document.querySelector<HTMLElement>(".light")
-let lightFrame = 0
-addEventListener("pointermove", (e) => {
-  if (!light || lightFrame || e.pointerType !== "mouse") return
-  lightFrame = requestAnimationFrame(() => {
-    lightFrame = 0
-    light.style.translate = `${e.clientX}px ${e.clientY}px`
-  })
-})
 
 const stage = [...document.querySelectorAll<HTMLElement>("[data-card=stage]")]
 

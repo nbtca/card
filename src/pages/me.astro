@@ -1,10 +1,12 @@
 ---
+import Tap from "../components/Tap.astro"
 import MemberCard from "../cards/MemberCard.astro"
+import { isLayout, zoomRange } from "../cards/memberCard"
 import PassShelf from "../components/PassShelf.astro"
 import Base from "../layouts/Base.astro"
 import { badgeCount } from "../lib/badges"
 import { cardSpec } from "../lib/cardSpec"
-import { checkInPhase, db, forgetCard, getMember, hostedBy, mediaUrl, passesOf, withHosted } from "../lib/db"
+import { checkInPhase, db, forgetCard, getMember, hostedBy, passesOf, withHosted } from "../lib/db"
 
 const { user } = Astro.locals
 if (!user) return Astro.redirect(`/login?next=${encodeURIComponent(Astro.url.pathname)}`)
@@ -14,19 +16,26 @@ let saved = false
 if (Astro.request.method === "POST" && id) {
   const form = await Astro.request.formData()
   const text = (name: string, max: number) => String(form.get(name) ?? "").trim().slice(0, max) || null
-  const hue = Math.round(Number(form.get("hue")))
-  const year = Number(form.get("joined"))
+  const number = (name: string, min: number, max: number, fallback: number) => {
+    const value = Number(form.get(name) ?? NaN)
+    return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback
+  }
+  const layout = form.get("layout")
   const thisYear = new Date().getFullYear()
+  if (!isLayout(layout)) return new Response("页面已更新，请刷新后再保存。", { status: 400 })
+  const { min, max } = zoomRange(layout)
   await db()
-    .prepare("UPDATE members SET word = ?, motto = ?, hue = ?, section = ?, role = ?, joined = ?, github = ? WHERE id = ?")
+    .prepare("UPDATE members SET motto = ?, section = ?, role = ?, joined = ?, github = ?, layout = ?, zoom = ?, shift_x = ?, shift_y = ? WHERE id = ?")
     .bind(
-      text("word", 12),
       text("motto", 40),
-      Number.isFinite(hue) ? Math.min(360, Math.max(0, hue)) : 210,
       text("section", 12) ?? "",
       text("role", 12) ?? "社员",
-      Number.isInteger(year) && year >= 2000 && year <= thisYear ? year : thisYear,
+      Math.round(number("joined", 2000, thisYear, thisYear)),
       text("github", 39)?.replace(/^@/, "") ?? null,
+      layout,
+      number("zoom", min, max, 100),
+      number("shift_x", -500, 500, 0),
+      number("shift_y", -500, 500, 0),
       id,
     )
     .run()
@@ -38,133 +47,131 @@ const [member, own, hosted, badges] = await Promise.all([id ? getMember(id) : nu
 const passes = withHosted(own, hosted)
 const upcoming = passes.filter((p) => !p.redeemed_at && checkInPhase(p) !== "ended")
 const kept = passes.filter((p) => p.redeemed_at)
-const swatches = [212, 248, 280, 320, 350, 18, 42, 140, 172, 196]
-const uploads = member
-  ? [
-      { kind: "portrait", label: "人像", hint: "透明背景的 PNG 最好。", key: member.portrait },
-      { kind: "background", label: "背景", hint: "任意照片。", key: member.background },
-    ]
-  : []
+const layouts = [
+  { value: "full", label: "通栏", hint: "照片裁剪后铺满卡片下半部分。" },
+  { value: "portrait", label: "人像", hint: "适合透明背景的 PNG，头顶上方留 4 毫米。" },
+] as const
 ---
 
-<Base title={member ? "装扮我的卡片 · NBTCA" : "我的票夹 · NBTCA"}>
+<Base title={member ? "编辑社员卡 · NBTCA" : "活动券 · NBTCA"}>
   {member ? (
-  <main class="wrap" style={`--hue: ${member.hue}`}>
-    <div class="stage">
-      <MemberCard member={member} size="full" stamps={kept} />
-      <p class="hint">点击卡片看背面</p>
+  <main>
+    <div class="canvas">
+      <MemberCard member={member} size="full" editable />
+      <p>{member.photo && "拖移照片可调整位置，"}<Tap />卡片可查看背面</p>
     </div>
 
     <div class="editor">
-      <header class="reveal">
-        <p class="eyebrow">Customize</p>
-        <h1>装扮我的卡片</h1>
-        <p class="muted">姓名和代号来自 Logto 账号。</p>
+      <header>
+        <h1>编辑社员卡</h1>
+        <p>姓名和代号来自 NBTCA 账号。</p>
       </header>
 
-      {saved && <p class="notice reveal">已保存。</p>}
-
-      <form class="panel form reveal" style="--i: 1" method="post">
-        <label>
-          卡面大字
-          <input name="word" maxlength="12" value={member.word ?? ""} placeholder={member.alias} data-live="word" />
-        </label>
-        <label>
-          个性签名
-          <input name="motto" maxlength="40" value={member.motto ?? ""} placeholder="To be at the intersection of technology and liberal arts." data-live="motto" />
-        </label>
-        <div class="hues">
-          <span>主色调</span>
-          <div class="swatches">
-            {swatches.map((h) => (
-              <button type="button" class="swatch" style={`--h: ${h}`} data-hue={h} aria-label={`色相 ${h}`} aria-pressed={h === member.hue ? "true" : "false"} />
-            ))}
+      <form class="form" method="post" data-editor data-ratio={member.photo_ratio}>
+        <section class="form">
+          <div class="photo-row">
+            <h2>照片</h2>
+            <label class="action">
+              <span>{member.photo ? "更换照片" : "上传照片"}</span>
+              <input type="file" accept="image/png,image/webp,image/jpeg" data-pick />
+            </label>
+            {member.photo && <button class="action" type="button" data-remove>移除</button>}
           </div>
-          <input name="hue" type="range" min="0" max="360" value={member.hue} data-live="hue" aria-label="自定义色相" />
-        </div>
-        <div class="pair">
-          <label>部门<input name="section" maxlength="12" value={member.section} placeholder="技术部" data-live="section" /></label>
-          <label>身份<input name="role" maxlength="12" value={member.role} placeholder="社员" data-live="role" /></label>
-          <label>入会年份<input name="joined" type="number" min="2000" max={new Date().getFullYear()} value={member.joined} /></label>
-          <label>GitHub<input name="github" maxlength="39" value={member.github ?? ""} placeholder="用户名" /></label>
-        </div>
-        <button class="button">保存</button>
+          <fieldset class="layouts">
+            <legend>照片版式</legend>
+            {layouts.map(({ value, label, hint }) => (
+              <label>
+                <input type="radio" name="layout" value={value} checked={member.layout === value} data-hint={hint} />
+                <svg viewBox="0 0 28 38" aria-hidden="true">
+                  <rect x="2" y="1" width="24" height="36" rx="3" />
+                  <circle cx="14" cy="9" r="4" />
+                  <path d="M9 17h10" />
+                  {value === "full"
+                    ? <><rect class="area" x="2" y="21" width="24" height="16" rx="2" /><path d="M2 33l7-8 7 8 4-5 6 6" /></>
+                    : <><rect class="area" x="7" y="21" width="14" height="16" rx="2" /><circle cx="14" cy="27" r="2.6" /><path d="M9 36q5-10 10 0" /></>}
+                </svg>
+                {label}
+              </label>
+            ))}
+          </fieldset>
+          <p class="hint" data-layout-hint>{layouts.find((l) => l.value === member.layout)!.hint}</p>
+          <label>
+            <span class="zoom-label">照片大小<output data-zoom-value>{Math.round(member.zoom)}%</output></span>
+            <input name="zoom" type="range" {...zoomRange(member.layout)} step="1" value={member.zoom} disabled={!member.photo} />
+          </label>
+          <input name="shift_x" type="hidden" value={member.shift_x} />
+          <input name="shift_y" type="hidden" value={member.shift_y} />
+          <div class="tools">
+            <button class="action" type="button" data-reset disabled={!member.photo}>重置裁剪</button>
+            <button class="action" type="button" data-grid-toggle aria-pressed="false">显示网格</button>
+          </div>
+        </section>
+        <section class="form">
+          <label>
+            个性签名
+            <input name="motto" maxlength="40" value={member.motto ?? ""} placeholder="写一句话，显示在社员页" />
+          </label>
+          <div class="pair">
+            <label>部门<input name="section" maxlength="12" value={member.section} placeholder="技术部" /></label>
+            <label>身份<input name="role" maxlength="12" value={member.role} placeholder="社员" /></label>
+            <label>入会年份<input name="joined" type="number" min="2000" max={new Date().getFullYear()} value={member.joined} /></label>
+            <label>GitHub<input name="github" maxlength="39" value={member.github ?? ""} placeholder="用户名" /></label>
+          </div>
+        </section>
+        <footer>
+          <p role="status" data-status hidden={!saved}>{saved && "已保存"}</p>
+          <button class="button save">保存</button>
+        </footer>
       </form>
 
-      <section class="panel uploads reveal" style="--i: 2">
-        {uploads.map(({ kind, label, hint, key }) => (
-          <div class="upload">
-            <div class="thumb" style={key ? `background-image: url(${mediaUrl(key, "thumb")})` : undefined} data-kind={kind} />
-            <div class="text">
-              <strong>{label}</strong>
-              <span>{hint}</span>
-              <div class="row">
-                <label class="button ghost">
-                  {key ? "更换" : "上传"}
-                  <input type="file" accept="image/png,image/webp,image/jpeg" data-upload={kind} hidden />
-                </label>
-                {key && <button class="button ghost" type="button" data-remove={kind}>移除</button>}
-              </div>
-            </div>
-          </div>
-        ))}
-        <p class="notice" data-status hidden />
-      </section>
-
       {badges > 0 && (
-        <section class="panel badges reveal" style="--i: 3" data-badges data-spec={JSON.stringify(cardSpec(member))} data-sync={saved ? "" : undefined}>
+        <section class="badges" data-badges data-spec={JSON.stringify(cardSpec(member))} data-sync={saved ? "" : undefined}>
           <div class="text">
             <strong>已绑定 {badges} 台吧唧</strong>
-            <span data-badge-status>改动卡片后会自动同步过去。</span>
+            <span data-badge-status>更改卡片后会自动同步。</span>
           </div>
-          <button class="button ghost" type="button" data-unbind>解绑</button>
+          <button class="action" type="button" data-unbind>解除绑定</button>
         </section>
       )}
     </div>
-
-    <dialog class="cropper panel" data-cropper aria-labelledby="crop-title">
-      <h2 id="crop-title" data-crop-title>调整画面</h2>
-      <p class="muted">拖动选取画面，滚轮或双指缩放。</p>
-      <div class="frame" data-frame tabindex="0" aria-label="拖动调整画面，方向键移动，加减号缩放">
-        <img alt="" draggable="false" data-crop-img />
-        <span class="guides" aria-hidden="true" />
-      </div>
-      <label class="zoom">
-        缩放
-        <input type="range" min="0" max="1" step="0.001" value="0" data-zoom />
-      </label>
-      <div class="actions">
-        <button class="button" type="button" data-crop-save>使用这张</button>
-        <button class="button ghost" type="button" data-crop-reset>重新居中</button>
-        <button class="button ghost" type="button" data-crop-cancel>取消</button>
-      </div>
-    </dialog>
-
   </main>
   ) : (
     <header class="wrap guest">
-      <p class="eyebrow reveal">Tickets</p>
-      <h1 class="title reveal" style="--i: 1">我的票夹</h1>
-      <p class="lede reveal" style="--i: 2">领过的券和入场记录都留在这里。</p>
+      <h1>活动券</h1>
+      <p class="lede">你领取的活动券和入场记录会显示在这里。</p>
     </header>
   )}
   <section class="wrap passes">
-    {kept.length > 0 && <a class="button ghost recap-link" href="/recap">年度回顾</a>}
-    {upcoming.length > 0 && <PassShelf stubs={upcoming} guest={!member} eyebrow="Upcoming" title="待入场" lede="到场后撕开贴纸扫码。" />}
+    {upcoming.length > 0 && <PassShelf stubs={upcoming} guest={!member} title="待入场" lede="到场后，向接待的社员报上姓名即可入场。" />}
     <PassShelf
       stubs={kept}
       guest={!member}
-      eyebrow="Ticket stubs"
-      title={kept.length ? `票夹 · ${kept.length} 场` : "票夹"}
-      lede="撕过的券都留在这里。"
-      empty="还没有入场过的活动。"
+      title="已入场"
+      lede={kept.length ? `去过 ${kept.length} 场活动。` : undefined}
+      empty="还没有入场记录。"
     />
+    {kept.length > 0 && <a class="button ghost recap-link" href="/recap">查看年度回顾</a>}
+    <section class="settings">
+      <h2>设置</h2>
+      <div class="rows">
+        <label class="switch"><span>音效</span><input type="checkbox" switch role="switch" checked data-sound /></label>
+        <div><span>{user.email}</span><a href="/logout">退出登录</a></div>
+      </div>
+    </section>
   </section>
 </Base>
 
 <script>
-  import { Cropper } from "../lib/crop"
+  import { setSound, soundOn, tap } from "../lib/sound"
+  import { photoStyles, placePhoto, W, zoomRange, type Framing, type Layout } from "../cards/memberCard"
   import type { CardSpec } from "../lib/badgeSync"
+
+  const sound = document.querySelector<HTMLInputElement>("[data-sound]")!
+  sound.checked = soundOn()
+  sound.addEventListener("change", () => {
+    setSound(sound.checked)
+    tap()
+  })
 
   const badges = document.querySelector<HTMLElement>("[data-badges]")
   if (badges) {
@@ -176,7 +183,7 @@ const uploads = member
         await sendCard(JSON.parse(badges.dataset.spec!) as CardSpec)
         status.textContent = "已同步，吧唧下次联网时更新。"
       } catch (error) {
-        status.textContent = error instanceof Error && error.name === "BundleTooLarge" ? error.message : "没能同步，下次保存时会再试。"
+        status.textContent = error instanceof Error && error.name === "BundleTooLarge" ? error.message : "无法同步，下次保存时会重试。"
       }
     }
     // A save or an upload reloads the page, so the fresh render picks up the new card.
@@ -185,477 +192,489 @@ const uploads = member
       sync()
     }
     badges.querySelector("[data-unbind]")!.addEventListener("click", async () => {
-      if (!confirm("解绑后，吧唧上的卡片会在下次联网时清除。")) return
+      if (!confirm("要解除绑定吗？吧唧上的卡片会在下次联网时清除。")) return
       const response = await fetch("/api/me/badge", { method: "DELETE" })
       if (response.ok) location.reload()
-      else status.textContent = "解绑失败，请稍后再试。"
+      else status.textContent = "无法解除绑定，请稍后再试。"
     })
   }
 
-  const card = document.querySelector<HTMLElement>("[data-card]")
-  if (card) {
-    const main = document.querySelector<HTMLElement>("main")!
-    const status = document.querySelector<HTMLElement>("[data-status]")!
+  const form = document.querySelector<HTMLFormElement>("[data-editor]")
+  if (form) {
+    const card = document.querySelector<HTMLElement>("[data-card]")!
+    const frame = card.querySelector<HTMLElement>("[data-photo]")!
+    const img = frame.querySelector("img")!
+    const status = form.querySelector<HTMLElement>("[data-status]")!
+    const pick = form.querySelector<HTMLInputElement>("[data-pick]")!
+    const reset = form.querySelector<HTMLButtonElement>("[data-reset]")!
+    const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement
+    const zoom = field("zoom")
     const show = (text: string) => {
       status.textContent = text
       status.hidden = false
     }
 
-    const hue = document.querySelector<HTMLInputElement>("[data-live=hue]")!
-    const setHue = (value: string) => {
-      hue.value = value
-      card.style.setProperty("--hue", value)
-      main.style.setProperty("--hue", value)
-      document.querySelectorAll<HTMLElement>("[data-hue]").forEach((s) => s.setAttribute("aria-pressed", String(s.dataset.hue === value)))
-    }
-    hue.addEventListener("input", () => setHue(hue.value))
-    document.querySelectorAll<HTMLElement>("[data-hue]").forEach((s) => s.addEventListener("click", () => setHue(s.dataset.hue!)))
-
-    const word = card.querySelector<HTMLElement>("[data-fit]")!
-    const motto = card.querySelector<HTMLElement>(".motto")
-    const live = (name: string, apply: (value: string) => void) => {
-      const input = document.querySelector<HTMLInputElement>(`[data-live=${name}]`)!
-      input.addEventListener("input", () => apply(input.value.trim() || input.placeholder))
-    }
-    live("word", (value) => {
-      word.textContent = value
-      dispatchEvent(new Event("card:refit"))
-    })
-    if (motto) live("motto", (value) => (motto.textContent = value))
-    const sub = card.querySelector<HTMLElement>(".sub")!
-    const section = document.querySelector<HTMLInputElement>("[data-live=section]")!
-    const role = document.querySelector<HTMLInputElement>("[data-live=role]")!
-    const updateSub = () => (sub.textContent = [section.value.trim(), role.value.trim() || "社员"].filter(Boolean).join(" · "))
-    section.addEventListener("input", updateSub)
-    role.addEventListener("input", updateSub)
-
-    const dialog = document.querySelector<HTMLDialogElement>("[data-cropper]")!
-    const frame = dialog.querySelector<HTMLElement>("[data-frame]")!
-    const cropImg = dialog.querySelector<HTMLImageElement>("[data-crop-img]")!
-    const zoom = dialog.querySelector<HTMLInputElement>("[data-zoom]")!
-    let cropper: Cropper | null = null
-    let kind = ""
-    let previewUrl = ""
-    const originals = new Map<Element, string>()
-
-    const layer = (name: string) => card.querySelector<HTMLElement>(`.front > .layer.${name === "portrait" ? "subject" : "sky"}`)!
-    const showOnCard = (url: string) => {
-      const target = layer(kind)
-      if (!originals.has(target)) originals.set(target, target.innerHTML)
-      target.innerHTML = `<img src="${url}" alt="" style="width:100%;height:100%;object-fit:cover${kind === "portrait" ? ";scale:1.08;object-position:50% 100%" : ""}">`
-    }
-    const restoreCard = () => {
-      originals.forEach((html, el) => (el.innerHTML = html))
-      originals.clear()
+    let pending: ImageBitmap | null = null
+    let framing: Framing = {
+      layout: (form.elements.namedItem("layout") as RadioNodeList).value as Layout,
+      ratio: Number(form.dataset.ratio),
+      zoom: Number(zoom.value),
+      x: Number(field("shift_x").value),
+      y: Number(field("shift_y").value),
     }
 
-    // One render at a time; a change that lands mid-render queues one more so the card ends on the latest framing.
-    let rendering = false
-    let again = false
-    const preview = async () => {
-      if (!cropper) return
-      if (rendering) return void (again = true)
-      rendering = true
-      const blob = await cropper.render(400)
-      rendering = false
-      URL.revokeObjectURL(previewUrl)
-      previewUrl = URL.createObjectURL(blob)
-      showOnCard(previewUrl)
-      if (again) {
-        again = false
-        preview()
-      }
+    const update = (change: Partial<Framing>) => {
+      framing = { ...framing, ...change }
+      const { x, y } = placePhoto(framing)
+      framing = { ...framing, x, y }
+      const styles = photoStyles(framing)
+      frame.style.cssText = styles.window
+      img.style.cssText = styles.image
+      Object.assign(zoom, zoomRange(framing.layout))
+      zoom.value = String(framing.zoom)
+      zoom.style.setProperty("--fill", String((framing.zoom - Number(zoom.min)) / (Number(zoom.max) - Number(zoom.min))))
+      field("shift_x").value = x.toFixed(3)
+      field("shift_y").value = y.toFixed(3)
+      form.querySelector("[data-zoom-value]")!.textContent = `${Math.round(framing.zoom)}%`
+      card.querySelector(".grid .portrait")!.toggleAttribute("hidden", framing.layout !== "portrait")
     }
+    const start = { zoom: 100, x: 0, y: 0 }
+    update({})
 
-    const discard = () => {
-      cropper?.destroy()
-      cropper = null
-      URL.revokeObjectURL(cropImg.src)
-    }
-
-    const close = () => {
-      dialog.close()
-      discard()
-    }
-
-    for (const input of document.querySelectorAll<HTMLInputElement>("[data-upload]")) {
-      input.addEventListener("change", async () => {
-        const file = input.files?.[0]
-        input.value = ""
-        if (!file) return
-        try {
-          const bitmap = await createImageBitmap(file)
-          kind = input.dataset.upload!
-          dialog.dataset.kind = kind
-          dialog.querySelector("[data-crop-title]")!.textContent = kind === "portrait" ? "调整人像" : "调整背景"
-          discard()
-          cropImg.src = URL.createObjectURL(file)
-          dialog.showModal()
-          cropper = new Cropper(frame, cropImg, bitmap, kind === "background", (settled) => {
-            zoom.value = String(cropper?.zoom ?? 0)
-            if (settled) preview()
-          })
-          frame.focus()
-        } catch {
-          show("图片打不开，换一张试试。")
-        }
+    for (const radio of form.querySelectorAll<HTMLInputElement>("[name=layout]")) {
+      radio.addEventListener("change", () => {
+        update({ ...start, layout: radio.value as Layout })
+        form.querySelector("[data-layout-hint]")!.textContent = radio.dataset.hint!
       })
     }
+    zoom.addEventListener("input", () => update({ zoom: Number(zoom.value) }))
+    reset.addEventListener("click", () => update(start))
+    form.querySelector<HTMLButtonElement>("[data-grid-toggle]")!.addEventListener("click", (e) => {
+      const button = e.currentTarget as HTMLButtonElement
+      const shown = card.toggleAttribute("data-grid")
+      button.setAttribute("aria-pressed", String(shown))
+      button.textContent = shown ? "隐藏网格" : "显示网格"
+    })
 
-    zoom.addEventListener("input", () => cropper?.setZoom(Number(zoom.value), false))
-    zoom.addEventListener("change", () => preview())
-    dialog.querySelector("[data-crop-reset]")!.addEventListener("click", () => cropper?.reset())
-    dialog.querySelector("[data-crop-cancel]")!.addEventListener("click", () => {
-      restoreCard()
-      close()
+    pick.addEventListener("change", async () => {
+      const file = pick.files?.[0]
+      pick.value = ""
+      if (!file) return
+      try {
+        const bitmap = await createImageBitmap(file)
+        pending?.close()
+        pending = bitmap
+      } catch {
+        return show("无法打开这张图片，请换一张。")
+      }
+      if (img.src.startsWith("blob:")) URL.revokeObjectURL(img.src)
+      img.src = URL.createObjectURL(file)
+      img.hidden = false
+      frame.querySelector<HTMLElement>(".empty")!.hidden = true
+      zoom.disabled = reset.disabled = false
+      status.hidden = true
+      card.removeAttribute("data-flipped")
+      update({ ...start, ratio: pending.width / pending.height })
     })
-    dialog.addEventListener("cancel", () => {
-      restoreCard()
-      discard()
+
+    let drag: { id: number; px: number; py: number; x: number; y: number; moved: boolean } | null = null
+    frame.addEventListener("pointerdown", (e) => {
+      if (img.hidden || e.button !== 0) return
+      drag = { id: e.pointerId, px: e.clientX, py: e.clientY, x: framing.x, y: framing.y, moved: false }
+      frame.setPointerCapture(e.pointerId)
     })
-    dialog.querySelector("[data-crop-save]")!.addEventListener("click", async () => {
-      if (!cropper) return
-      const saving = cropper
-      cropper = null
-      dialog.close()
-      URL.revokeObjectURL(cropImg.src)
+    frame.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== drag?.id) return
+      // Kept from the tilt script, so the card holds still under the pointer.
+      e.stopPropagation()
+      const [dx, dy] = [e.clientX - drag.px, e.clientY - drag.py]
+      if (!drag.moved && Math.hypot(dx, dy) < 4) return
+      drag.moved = true
+      const unit = W / card.clientWidth
+      update({ x: drag.x + dx * unit, y: drag.y + dy * unit })
+    })
+    // A drag must not also flip the card, and an empty window opens the file picker instead.
+    let dragged = false
+    const release = () => {
+      dragged = !!drag?.moved
+      drag = null
+    }
+    frame.addEventListener("pointerup", release)
+    frame.addEventListener("pointercancel", release)
+    frame.addEventListener("click", (e) => {
+      if (img.hidden) pick.click()
+      else if (!dragged) return
+      dragged = false
+      e.stopPropagation()
+    })
+    card.addEventListener("keydown", (e) => {
+      const step = e.shiftKey ? 5 : 1
+      const [x, y] = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key] ?? []
+      if (x === undefined || y === undefined || img.hidden) return
+      e.preventDefault()
+      update({ x: framing.x + x, y: framing.y + y })
+    })
+
+    form.addEventListener("submit", async (e) => {
+      if (!pending) return
+      e.preventDefault()
+      const save = form.querySelector<HTMLButtonElement>(".save")!
+      save.disabled = true
       show("正在上传…")
       try {
-        const body = new FormData()
-        body.set("full", await saving.render(1000))
-        body.set("thumb", await saving.render(400))
-        saving.destroy()
-        const response = await fetch(`/api/me/media?kind=${kind}`, { method: "PUT", body })
-        if (!response.ok) throw new Error(await response.text())
-        sessionStorage.setItem("badge-sync", "1")
-        location.reload()
+        const { uploadPhoto } = await import("../lib/photo")
+        await uploadPhoto(pending)
+        form.submit()
       } catch (error) {
-        restoreCard()
-        show(`上传失败，${error instanceof Error ? error.message : error}`)
+        save.disabled = false
+        show(`无法上传。${error instanceof Error ? error.message : error}`)
       }
     })
-
-    for (const button of document.querySelectorAll<HTMLButtonElement>("[data-remove]")) {
-      button.addEventListener("click", async () => {
-        const response = await fetch(`/api/me/media?kind=${button.dataset.remove}`, { method: "DELETE" })
-        if (response.ok) {
-          sessionStorage.setItem("badge-sync", "1")
-          location.reload()
-        } else show("移除失败，请稍后再试。")
-      })
-    }
+    form.querySelector("[data-remove]")?.addEventListener("click", async () => {
+      if (!confirm("要移除卡片上的照片吗？")) return
+      const response = await fetch("/api/me/photo", { method: "DELETE" })
+      if (response.ok) {
+        sessionStorage.setItem("badge-sync", "1")
+        location.reload()
+      } else show("无法移除照片，请稍后再试。")
+    })
   }
 </script>
 
 <style>
+  /* The editor keeps the layout of NBTCA Card Studio: the card on a dotted sheet, its settings in a column. */
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 370px;
+    margin-top: -68px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .canvas {
+    position: sticky;
+    top: 0;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 20px;
+    height: 100svh;
+    padding: 84px 24px 24px;
+    background: radial-gradient(var(--dot) 0.85px, transparent 0.95px) 0 0 / 18px 18px light-dark(#f3f6fb, #0b0c0f);
+  }
+
+  .canvas p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .canvas :global([data-photo]) {
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .canvas :global([data-photo]:active) {
+    cursor: grabbing;
+  }
+
+  .editor {
+    display: grid;
+    align-content: start;
+    padding: 92px 24px 0;
+    background: var(--surface);
+  }
+
+  .editor header {
+    display: grid;
+    gap: 4px;
+  }
+
+  .editor h1 {
+    font-size: 24px;
+  }
+
+  .editor h2 {
+    margin-right: auto;
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .editor header p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .editor section {
+    gap: 16px;
+    padding-block: 24px;
+  }
+
+  .editor .form > section + section,
+  .badges {
+    border-top: 1px solid var(--line);
+  }
+
+  .editor > .form {
+    gap: 0;
+  }
+
+  .editor :is(input:not([type="radio"], [type="range"]), .action) {
+    min-height: 40px;
+    border-radius: 10px;
+    font-size: 15px;
+  }
+
+  .editor .action {
+    position: relative;
+    padding-inline: 14px;
+    border: 1px solid var(--edge);
+    background: none;
+    color: var(--fg);
+  }
+
+  .editor .action[aria-pressed="true"] {
+    border-color: var(--glow);
+    background: var(--select);
+    color: var(--glow);
+  }
+
+  .photo-row,
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tools .action {
+    flex: 1;
+  }
+
+  .hint {
+    margin: -8px 0 0;
+    font-size: 13px;
+    color: var(--faint);
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 12px;
+  }
+
+  [data-pick],
+  .layouts input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .photo-row .action:has(:focus-visible),
+  .layouts label:has(:focus-visible) {
+    outline: 3px solid #86b5ed;
+    outline-offset: 2px;
+  }
+
+  .editor .layouts {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .editor .layouts label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--edge);
+    border-radius: 10px;
+    cursor: pointer;
+  }
+
+  .editor .layouts label:has(:checked) {
+    border-color: var(--glow);
+    background: var(--select);
+    color: var(--glow);
+  }
+
+  .layouts svg {
+    width: 28px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .layouts .area {
+    fill: currentColor;
+    fill-opacity: 0.16;
+  }
+
+  .zoom-label {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .zoom-label output {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    min-height: 28px;
+    margin: 0;
+    accent-color: var(--glow);
+  }
+
+  /* Firefox keeps its own slider. */
+  @supports selector(::-webkit-slider-thumb) {
+    input[type="range"] {
+      --along: calc(19px + (100% - 38px) * var(--fill, 0));
+      appearance: none;
+      background: linear-gradient(90deg, var(--glow) var(--along), rgb(var(--tint) / 0.28) 0) center / 100% 6px no-repeat;
+      border-radius: 3px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 38px;
+      height: 24px;
+      border-radius: 99px;
+      background: #fff;
+      box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 2px 8px rgb(0 0 0 / 0.2);
+      transition: scale 0.35s var(--bounce), background-color 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="range"]:enabled:active::-webkit-slider-thumb {
+      scale: 1.3;
+      background: rgb(255 255 255 / 0.25);
+      box-shadow: var(--rim), 0 4px 14px rgb(0 0 0 / 0.2);
+    }
+
+    input[type="range"]:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
   .badges {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    padding: 1.25rem 1.5rem;
+    gap: 16px;
   }
 
   .badges .text {
     display: grid;
-    gap: 0.25rem;
+    gap: 2px;
+    font-size: 15px;
+  }
+
+  .badges strong {
+    font-weight: 600;
   }
 
   .badges span {
+    font-size: 13px;
     color: var(--muted);
-    font-size: 0.9rem;
   }
 
-  .cropper {
-    width: min(26rem, calc(100vw - 32px));
-    max-height: calc(100svh - 32px);
-    margin: auto;
-    padding: 1.5rem;
-    color: var(--fg);
-    background: var(--bg);
-    overflow: auto;
-  }
-
-  .cropper::backdrop {
-    background: linear-gradient(90deg, transparent 45%, rgb(0 0 0 / 0.45));
-  }
-
-  @media (min-width: 900px) {
-    .cropper {
-      margin-right: max(16px, (100vw - 1160px) / 2);
-    }
-  }
-
-  @media (max-width: 899px) {
-    .cropper::backdrop {
-      background: rgb(0 0 0 / 0.5);
-    }
-  }
-
-  .cropper[open] {
+  .editor footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
     display: grid;
-    gap: 1rem;
+    gap: 8px;
+    margin-inline: -24px;
+    padding: 16px 24px max(16px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--surface);
   }
 
-  .cropper h2 {
-    font-size: 1.3rem;
-  }
-
-  .cropper p {
+  .editor footer p {
     margin: 0;
-    font-size: 0.85rem;
-    line-height: 1.6;
-  }
-
-  .frame {
-    position: relative;
-    width: min(100%, (100svh - 22rem) * 5 / 7);
-    justify-self: center;
-    aspect-ratio: 5 / 7;
-    overflow: hidden;
-    border-radius: 1rem;
-    background: rgb(var(--tint) / 0.06);
-    cursor: grab;
-    touch-action: none;
-    user-select: none;
-  }
-
-  .frame:active {
-    cursor: grabbing;
-  }
-
-  .frame:focus-visible {
-    outline: 2px solid var(--glow);
-    outline-offset: 3px;
-  }
-
-  [data-kind="portrait"] .frame {
-    background: repeating-conic-gradient(rgb(var(--tint) / 0.08) 0 25%, transparent 0 50%) 0 0 / 18px 18px;
-  }
-
-  .frame img {
-    position: absolute;
-    top: 0;
-    left: 0;
-    max-width: none;
-    transform-origin: 0 0;
-    pointer-events: none;
-    will-change: transform;
-  }
-
-  .guides {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background:
-      linear-gradient(90deg, transparent calc(33.33% - 0.5px), rgb(255 255 255 / 0.35) 0 calc(33.33% + 0.5px), transparent 0 calc(66.66% - 0.5px), rgb(255 255 255 / 0.35) 0 calc(66.66% + 0.5px), transparent 0),
-      linear-gradient(transparent calc(33.33% - 0.5px), rgb(255 255 255 / 0.35) 0 calc(33.33% + 0.5px), transparent 0 calc(66.66% - 0.5px), rgb(255 255 255 / 0.35) 0 calc(66.66% + 0.5px), transparent 0);
-    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.25) inset;
-  }
-
-  .zoom input {
-    width: 100%;
-    accent-color: var(--glow);
-    background: none;
-    appearance: auto;
-    height: auto;
-  }
-
-  .zoom {
-    display: grid;
-    gap: 0.4rem;
-    font-size: 0.85rem;
+    font-size: 15px;
     color: var(--muted);
+    text-align: center;
   }
 
-  .actions {
+  .guest {
     display: grid;
-    grid-template-columns: repeat(3, auto);
-    justify-content: start;
-    gap: 0.6rem;
+    gap: 8px;
+    padding-block: 40px 0;
   }
 
-  .actions .button {
-    padding-inline: 1.1rem;
-  }
-
-  main {
+  .passes {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-    gap: 3rem 4rem;
-    padding-block: 3rem;
+    gap: 56px;
+    padding-top: 56px;
+  }
+
+  .settings {
+    display: grid;
+    gap: 16px;
+    width: min(100%, 480px);
+  }
+
+  .settings .rows > * {
+    align-items: center;
+    min-height: 52px;
+    padding-block: 0;
+  }
+
+  .settings .rows a {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .settings .rows div {
+    border-top: 1px solid var(--line);
+  }
+
+  .settings .rows div span {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--muted);
+    text-overflow: ellipsis;
   }
 
   .recap-link {
     justify-self: start;
   }
 
-  .guest {
-    display: grid;
-    gap: 1.2rem;
-    padding-block: 4rem 0;
-  }
+  @media (pointer: coarse) {
+    .editor :is(input:not([type="radio"], [type="range"]), .action) {
+      min-height: 44px;
+    }
 
-  .passes {
-    display: grid;
-    gap: 5rem;
-    padding-block: 3rem 5rem;
-  }
-
-  .stage {
-    position: sticky;
-    top: 7rem;
-    display: grid;
-    justify-items: center;
-    gap: 1.25rem;
-  }
-
-  .stage::before {
-    content: "";
-    position: absolute;
-    inset: 5% 0 10%;
-    z-index: -1;
-    background: radial-gradient(closest-side, oklch(0.6 0.16 var(--hue) / 0.35), transparent);
-    filter: blur(30px);
-    transition: background 0.4s;
-  }
-
-  .hint {
-    margin: 0;
-    font-size: 0.82rem;
-    color: var(--faint);
-  }
-
-  .editor {
-    display: grid;
-    gap: 1.5rem;
-  }
-
-  header {
-    display: grid;
-    gap: 0.8rem;
-  }
-
-  header h1 {
-    font-size: clamp(2rem, 4vw, 2.8rem);
-  }
-
-  header p {
-    margin: 0;
-    line-height: 1.7;
-  }
-
-  .pair {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
-  }
-
-  .hues {
-    display: grid;
-    gap: 0.75rem;
-    font-size: 0.88rem;
-    color: var(--muted);
-  }
-
-  .swatches {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-
-  .swatch {
-    width: 2.1rem;
-    aspect-ratio: 1;
-    padding: 0;
-    border: 2px solid transparent;
-    border-radius: 50%;
-    background: linear-gradient(135deg, oklch(0.72 0.15 var(--h)), oklch(0.42 0.16 calc(var(--h) + 30))) border-box;
-    cursor: pointer;
-    transition: scale 0.2s var(--ease);
-  }
-
-  .swatch:hover {
-    scale: 1.1;
-  }
-
-  .swatch[aria-pressed="true"] {
-    border-color: var(--fg);
-    box-shadow: 0 0 0 3px rgb(var(--tint) / 0.15);
-  }
-
-  input[type="range"][data-live] {
-    width: 100%;
-    height: 0.6rem;
-    border-radius: 99px;
-    appearance: none;
-    background: linear-gradient(90deg in oklch longer hue, oklch(0.7 0.15 0), oklch(0.7 0.15 360));
-  }
-
-  input[type="range"][data-live]::-webkit-slider-thumb {
-    width: 1.3rem;
-    aspect-ratio: 1;
-    border: 3px solid #fff;
-    border-radius: 50%;
-    appearance: none;
-    background: oklch(0.65 0.16 var(--hue));
-    box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
-  }
-
-  .uploads {
-    display: grid;
-    gap: 1.25rem;
-  }
-
-  .upload {
-    display: grid;
-    grid-template-columns: 5.5rem 1fr;
-    gap: 1.1rem;
-    align-items: center;
-  }
-
-  .thumb {
-    aspect-ratio: 5 / 7;
-    border: 1px dashed var(--line);
-    border-radius: 0.8rem;
-    background: rgb(var(--tint) / 0.03) center / cover no-repeat;
-  }
-
-  .thumb[data-kind="portrait"] {
-    background-size: contain;
-    background-position: center bottom;
-  }
-
-  .text {
-    display: grid;
-    gap: 0.35rem;
-  }
-
-  .text span {
-    font-size: 0.82rem;
-    color: var(--faint);
-  }
-
-  .row {
-    display: flex;
-    gap: 0.5rem;
-    margin-top: 0.4rem;
-  }
-
-  .row .button {
-    min-height: 2.3rem;
-    padding-inline: 1rem;
-    font-size: 0.85rem;
+    .editor input {
+      font-size: 17px;
+    }
   }
 
   @media (max-width: 860px) {
     main {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .stage {
+    .canvas {
       position: static;
+      height: auto;
+      padding-bottom: 32px;
+    }
+
+    .editor {
+      padding-top: 28px;
     }
   }
 </style>

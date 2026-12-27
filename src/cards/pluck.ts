@@ -3,7 +3,8 @@ import { land, tap } from "../lib/sound"
 const motion = matchMedia("(prefers-reduced-motion: no-preference)")
 const START = 6
 const K = 180
-const DAMP = 16
+const DAMP = 19
+const PAUSE = 60
 const STEP = 1 / 120
 
 for (const card of document.querySelectorAll<HTMLElement>("[data-pluck] [data-card=thumb]")) {
@@ -77,6 +78,7 @@ for (const card of document.querySelectorAll<HTMLElement>("[data-pluck] [data-ca
   })
   const release = () => {
     if (!held) return
+    if (performance.now() - held.t > PAUSE) vel = { x: 0, y: 0 }
     held = null
     if (dragged) wake()
   }

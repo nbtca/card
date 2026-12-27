@@ -26,9 +26,9 @@ const samples = [
 ]
 const states = [
   { label: "预览", note: "活动页上还没领券时", event: event(72 * hour), pass: null },
-  { label: "待入场", note: "贴纸只能掀起一角", event: event(72 * hour), pass: pass() },
-  { label: "可以入场", note: "撕开贴纸露出入场码", event: event(-0.2 * hour), pass: pass() },
-  { label: "已入场", note: "票根撕下，盖上入场章", event: event(-0.5 * hour), pass: pass(true) },
+  { label: "待入场", note: "入场码还没有显示", event: event(72 * hour), pass: pass() },
+  { label: "可以入场", note: "显示入场码", event: event(-0.2 * hour), pass: pass() },
+  { label: "已入场", note: "入场码换成入场章", event: event(-0.5 * hour), pass: pass(true) },
   { label: "已结束", note: "没有到场的券", event: event(-5 * hour), pass: pass() },
 ]
 ---
@@ -36,8 +36,7 @@ const states = [
 <Base title="卡面工作台 · NBTCA">
   <main class="wrap">
     <header>
-      <p class="eyebrow">Pass designs</p>
-      <h1 class="title">卡面工作台</h1>
+      <h1>卡面工作台</h1>
       <p class="lede">
         <code>src/cards/passes/</code> 里的每个设计在一张券会经历的五种状态下并排摆在这里。新写一个设计，先在这里看它每一步是否都成立。
       </p>
@@ -48,7 +47,7 @@ const states = [
         <ol>
           {states.map((s) => (
             <li>
-              <Design event={s.event} pass={s.pass} holder="你的名字" guest={false} />
+              <Design event={s.event} pass={s.pass} holder="你的姓名" guest={false} />
               <p><b>{s.label}</b><span>{s.note}</span></p>
             </li>
           ))}
@@ -56,7 +55,7 @@ const states = [
       </section>
     ))}
     <section>
-      <h2>stamps</h2>
+      <h2>印章</h2>
       <div class="stamps">
         {samples.map((e, i) => <Stamp event={e} seed={`sample-${i}`} />)}
       </div>
@@ -73,7 +72,7 @@ const states = [
 
   header {
     display: grid;
-    gap: 1.1rem;
+    gap: 8px;
   }
 
   code {
@@ -84,11 +83,6 @@ const states = [
   section {
     display: grid;
     gap: 1.75rem;
-  }
-
-  h2 {
-    font: 800 1.4rem / 1 var(--wide);
-    font-stretch: 112%;
   }
 
   ol {
@@ -110,7 +104,11 @@ const states = [
     scroll-snap-align: start;
   }
 
-  p {
+  header p {
+    margin: 0;
+  }
+
+  li p {
     display: grid;
     gap: 0.3rem;
     margin: 0;
@@ -124,7 +122,7 @@ const states = [
     gap: 1.5rem;
     padding: 2rem;
     border-radius: 1.25rem;
-    background: #f6f5f1;
+    background: #fff;
   }
 
   b {

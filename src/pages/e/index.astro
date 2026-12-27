@@ -12,24 +12,20 @@ const mine = passes.filter((p) => !p.redeemed_at && checkInPhase(p) !== "ended")
 <Base title="活动 · NBTCA">
   <main class="wrap">
     <header>
-      <p class="eyebrow reveal">Events</p>
-      <h1 class="title reveal" style="--i: 1">活动</h1>
-      <p class="lede reveal" style="--i: 2">每场活动一张券，当天凭券入场。</p>
-      {user && (
-        <div class="actions reveal" style="--i: 3">
-          {user.member && <a class="button" href="/e/new">发起活动</a>}
-          {passes.some((p) => p.redeemed_at) && <a class="button ghost" href="/recap">年度回顾</a>}
-        </div>
-      )}
+      <div>
+        <h1>活动</h1>
+        <p class="muted">领取活动券，到场后报上姓名即可入场。</p>
+      </div>
+      {user?.member && <a class="button" href="/e/new">发起活动</a>}
     </header>
-    {mine.length > 0 && <PassShelf stubs={mine} guest={!user?.member} eyebrow="Your passes" title="我的券" lede="到场后撕开贴纸扫码。" named={false} />}
-    {events.length ? <EventList events={events} /> : <p class="muted">近期没有活动。</p>}
+    {mine.length > 0 && <PassShelf stubs={mine} guest={!user?.member} title="已领取" named={false} />}
+    <section>
+      {mine.length > 0 && <h2>近期活动</h2>}
+      {events.length ? <EventList events={events} /> : <p class="muted">近期没有活动。</p>}
+    </section>
     {past.length > 0 && (
       <section>
-        <header>
-          <p class="eyebrow">Past</p>
-          <h2>往期活动</h2>
-        </header>
+        <h2>往期活动</h2>
         <EventList events={past} />
       </section>
     )}
@@ -39,24 +35,28 @@ const mine = passes.filter((p) => !p.redeemed_at && checkInPhase(p) !== "ended")
 <style>
   main {
     display: grid;
-    gap: 4rem;
-    padding-block: 4rem;
+    gap: 56px;
+    padding-block: 24px;
   }
 
-  .actions {
+  header {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  header p {
+    margin: 4px 0 0;
   }
 
   section {
     display: grid;
-    gap: 2.5rem;
+    gap: 24px;
   }
 
-  header {
-    display: grid;
-    justify-items: start;
-    gap: 1.2rem;
+  section > p {
+    margin: 0;
   }
 </style>

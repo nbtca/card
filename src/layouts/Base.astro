@@ -14,8 +14,9 @@ const path = Astro.url.pathname
 const links = [
   user?.member && { href: "/members", label: "社员" },
   { href: "/e", label: "活动" },
-  user?.member && { href: "/scan", label: "核销" },
+  user?.member && { href: "/scan", label: "签到" },
 ].filter((l) => !!l)
+const at = links.findIndex(({ href }) => path === href || path.startsWith(`${href}/`))
 ---
 
 <!doctype html>
@@ -36,8 +37,8 @@ const links = [
         <meta name="twitter:card" content="summary_large_image" />
       </>
     )}
-    <meta name="theme-color" content="#05060a" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#ecebe6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)" />
     <link rel="icon" href="/logo.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -45,13 +46,8 @@ const links = [
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <script is:inline>
       const n = navigator
-      try {
-        const theme = localStorage.getItem("card:theme")
-        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme
-      } catch {}
       if ((n.hardwareConcurrency || 8) <= 4 || (n.deviceMemory || 8) <= 4 || n.connection?.saveData) document.documentElement.dataset.lite = ""
     </script>
-    <link rel="preload" href="/fonts/archivo-latin-wdth.woff2" as="font" type="font/woff2" crossorigin />
     <script type="speculationrules" is:inline>
       {
         "prerender": [
@@ -64,21 +60,21 @@ const links = [
     </script>
   </head>
   <body>
-    <div class="light" aria-hidden="true" />
     <header hidden={bare}>
-      <nav class="wrap">
-        <a class="brand" href="/" aria-label="首页">
+      <nav>
+        <a class="brand glass" href="/" aria-label="首页">
           <span class="ring" />
-          <span>NBTCA <b>Cards</b></span>
+          <span>NBTCA Cards</span>
         </a>
-        <div class="links">
-          {links.map(({ href, label }) => (
-            <a href={href} aria-current={path === href || path.startsWith(`${href}/`) ? "page" : undefined}>{label}</a>
+        <div class="links glass" data-tabs data-on={at >= 0 ? "" : undefined} style={`--tabs: ${links.length}; --at: ${Math.max(0, at)}`}>
+          {links.map(({ href, label }, i) => (
+            <a href={href} aria-current={i === at ? "page" : undefined} data-lit={i === at ? "" : undefined}>{label}</a>
           ))}
+          <span class="thumb" />
         </div>
         {user
           ? (
-              <a class="me" href="/me" title={user.email}>
+              <a class="me glass" href="/me" title={user.email}>
                 {user.picture
                   ? <img class="avatar" src={user.picture} alt="" referrerpolicy="no-referrer" />
                   : <span class="avatar" style={`--hue: ${user.member?.hue ?? 210}`}>{[...user.name][0]}</span>}
@@ -90,51 +86,23 @@ const links = [
     </header>
     <slot />
     <footer class="wrap" hidden={bare}>
-      <span class="ring" />
-      <p>浙大宁波理工学院计算机协会</p>
-      <button class="toggle" type="button" data-theme-toggle>跟随系统</button>
-      <button class="toggle" type="button" data-sound aria-pressed="true">音效开</button>
-      {user && <a href="/logout">退出登录</a>}
+      <div>
+        <p>浙大宁波理工学院计算机协会</p>
+        <a href="https://nbtca.space">协会主页</a>
+        <a href="https://nbtca.space/repair/create-ticket">预约维修</a>
+      </div>
     </footer>
     <script src="../cards/tilt.ts"></script>
+    <script src="../lib/glass.ts"></script>
+    <script src="../lib/tabs.ts"></script>
     <script>
-      import { setSound, soundOn } from "../lib/sound"
-
-      const button = document.querySelector<HTMLButtonElement>("[data-sound]")!
-      const show = () => {
-        button.setAttribute("aria-pressed", String(soundOn()))
-        button.textContent = soundOn() ? "音效开" : "音效关"
-      }
-      button.addEventListener("click", () => {
-        setSound(!soundOn())
-        show()
-      })
-      show()
-
-      const THEMES = ["system", "light", "dark"] as const
-      const LABELS = { system: "跟随系统", light: "浅色", dark: "深色" }
-      const root = document.documentElement
-      const themeButton = document.querySelector<HTMLButtonElement>("[data-theme-toggle]")!
-      const current = () => (root.dataset.theme as (typeof THEMES)[number] | undefined) ?? "system"
-      const label = () => (themeButton.textContent = LABELS[current()])
-      themeButton.addEventListener("click", () => {
-        const next = THEMES[(THEMES.indexOf(current()) + 1) % THEMES.length]!
-        if (next === "system") delete root.dataset.theme
-        else root.dataset.theme = next
-        try {
-          localStorage.setItem("card:theme", next)
-        } catch {}
-        label()
-      })
-      label()
-
       if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js")
-      const mark = () => root.toggleAttribute("data-offline", !navigator.onLine)
+      const mark = () => document.documentElement.toggleAttribute("data-offline", !navigator.onLine)
       addEventListener("online", mark)
       addEventListener("offline", mark)
       mark()
     </script>
-    <p class="offline" role="status">没有网络，显示的是上次打开时的内容</p>
+    <p class="offline" role="status">未连接网络，正在显示上次打开时的内容</p>
   </body>
 </html>
 
@@ -150,7 +118,6 @@ const links = [
     border: 1px solid rgb(245 184 61 / 0.4);
     border-radius: 99px;
     background: var(--nav);
-    backdrop-filter: blur(14px);
     color: var(--warn);
     font-size: 0.82rem;
     white-space: nowrap;
@@ -161,138 +128,183 @@ const links = [
     display: block;
   }
 
+  /* On each capsule, not the header: a named ancestor would cut the glass off from the page it blurs. */
   header {
-    view-transition-name: nav;
     position: sticky;
-    top: calc(env(safe-area-inset-top, 0px) + 12px);
+    top: 0;
     z-index: 20;
-    padding-block: 12px;
+    padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px;
+  }
+
+  /* Content fades out under the floating controls instead of meeting a solid bar. */
+  header::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(color-mix(in srgb, var(--bg) 80%, transparent), transparent);
+    pointer-events: none;
   }
 
   nav {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.4rem;
-    border: 1px solid var(--line);
-    border-radius: 99px;
-    background: var(--nav);
-    backdrop-filter: blur(18px) saturate(1.4);
-    box-shadow: 0 20px 40px -24px rgb(0 0 0 / 0.8);
+    gap: 12px;
+    max-width: 1160px;
+    margin-inline: auto;
+    font-size: 15px;
   }
 
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.25rem 0.8rem 0.25rem 0.3rem;
+  nav a {
     text-decoration: none;
-    font: 600 0.82rem / 1 var(--wide);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
     white-space: nowrap;
   }
 
-  .brand b {
-    font-weight: 800;
-    color: var(--glow);
+  .brand,
+  .me {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 44px;
+    border-radius: 99px;
+  }
+
+  .brand {
+    view-transition-name: nav-brand;
+    justify-self: start;
+    padding: 0 18px 0 6px;
+    font-weight: 600;
   }
 
   .ring {
     display: block;
-    width: 30px;
+    width: 34px;
     aspect-ratio: 1;
-    background: currentColor;
+    background: var(--glow);
     mask: url("/logo.svg") center / contain no-repeat;
   }
 
   .links {
-    display: flex;
-    gap: 0.15rem;
-    margin-inline: auto;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .links a,
-  .me {
-    padding: 0.55rem 0.9rem;
+    view-transition-name: nav-links;
+    position: relative;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    padding: 4px;
     border-radius: 99px;
-    text-decoration: none;
-    font-size: 0.92rem;
-    color: var(--muted);
-    white-space: nowrap;
-    transition: background 0.2s, color 0.2s;
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
 
-  .links a:hover,
-  .links a[aria-current] {
-    color: var(--fg);
-    background: rgb(var(--tint) / 0.08);
+  .links a {
+    display: grid;
+    place-items: center;
+    height: 36px;
+    padding-inline: 18px;
+    border-radius: 99px;
+  }
+
+  .links a[data-lit] {
+    color: var(--glow);
+    font-weight: 600;
+  }
+
+  @media (hover: hover) {
+    .links a:hover {
+      color: var(--glow);
+    }
+  }
+
+  /* Rests as a quiet tint. Under a finger it lifts into clear glass, larger than the bar, and follows. */
+  .thumb {
+    position: absolute;
+    inset: 4px auto 4px 4px;
+    width: calc((100% - 8px) / var(--tabs));
+    border-radius: 99px;
+    background: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.14));
+    opacity: 0;
+    translate: calc(var(--at) * 100%) 0;
+    pointer-events: none;
+    transition: translate 0.45s var(--ease), scale 0.45s var(--bounce), opacity 0.2s, background-color 0.2s, box-shadow 0.2s;
+  }
+
+  .links[data-on] .thumb {
+    view-transition-name: nav-thumb;
+    opacity: 1;
+  }
+
+  .links[data-held] .thumb {
+    scale: 1.14 1.32;
+    background: light-dark(rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.08));
+    backdrop-filter: var(--lens, );
+    box-shadow: var(--rim), 0 6px 18px rgb(0 0 0 / 0.16);
+  }
+
+  .links[data-dragging] .thumb {
+    transition-duration: 0.06s, 0.45s, 0.2s, 0.2s, 0.2s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .links[data-held] .thumb {
+      scale: none;
+    }
   }
 
   .me {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    padding: 0.25rem 0.9rem 0.25rem 0.25rem;
-    color: var(--fg);
-  }
-
-  .me:hover {
-    background: rgb(var(--tint) / 0.08);
+    view-transition-name: nav-me;
+    justify-self: end;
+    padding: 0 16px 0 6px;
   }
 
   .me.signin {
-    padding-inline: 1.1rem;
-    background: var(--fg);
-    color: var(--bg);
-    font-weight: 650;
+    padding-inline: 20px;
+    background: var(--navy);
+    color: #fff;
   }
 
   .avatar {
     display: grid;
     place-items: center;
-    width: 2rem;
+    width: 32px;
     aspect-ratio: 1;
     border-radius: 50%;
-    background: linear-gradient(135deg, oklch(0.7 0.16 var(--hue)), oklch(0.45 0.16 calc(var(--hue) + 40)));
-    font-size: 0.85rem;
-    font-weight: 700;
+    background: var(--select);
+    color: var(--glow);
     object-fit: cover;
   }
 
   footer {
+    margin-top: 80px;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  footer div {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem 1.25rem;
-    margin-top: 6rem;
-    padding-block: 2rem calc(env(safe-area-inset-bottom, 0px) + 2rem);
-    border-top: 1px solid var(--line);
-    font-size: 0.85rem;
-    color: var(--faint);
+    gap: 0 24px;
+    padding-block: 10px;
+    border-top: 1px solid var(--edge);
   }
 
   footer p {
     margin: 0 auto 0 0;
   }
 
-  .toggle {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
+  footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: none;
   }
 
-  .toggle:hover {
+  footer a:hover {
     color: var(--fg);
-  }
-
-  footer .ring {
-    width: 22px;
+    text-decoration: underline;
   }
 
   @media (max-width: 640px) {
@@ -301,12 +313,18 @@ const links = [
       display: none;
     }
 
-    .me {
-      padding-right: 0.25rem;
+    .brand,
+    .me:not(.signin) {
+      padding: 0 5px;
+    }
+
+    .links a {
+      padding-inline: 14px;
     }
 
     footer p {
-      flex-basis: calc(100% - 22px - 1.25rem);
+      flex-basis: 100%;
+      padding-top: 10px;
     }
   }
 </style>

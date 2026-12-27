@@ -10,21 +10,11 @@ const sections = new Set(members.map((m) => m.section).filter(Boolean)).size
 <Base title="社员 · NBTCA">
   <main class="wrap">
     <header>
-      <div>
-        <p class="eyebrow reveal">Members</p>
-        <h1 class="title reveal" style="--i: 1">社员墙</h1>
-      </div>
-      <dl class="stats reveal" style="--i: 2">
-        <div><dt>社员</dt><dd>{members.length}</dd></div>
-        <div><dt>部门</dt><dd>{sections}</dd></div>
-      </dl>
+      <h1>社员</h1>
+      <p class="muted">{members.length} 位社员，来自 {sections} 个部门。</p>
     </header>
     <ul data-pluck>
-      {members.map((member, i) => (
-        <li class="rise" style={`--r: ${((i * 7) % 5) - 2}deg`}>
-          <MemberCard member={member} size="thumb" />
-        </li>
-      ))}
+      {members.map((member) => <li><MemberCard member={member} size="thumb" /></li>)}
     </ul>
   </main>
 </Base>
@@ -36,54 +26,21 @@ const sections = new Set(members.map((m) => m.section).filter(Boolean)).size
 <style>
   main {
     display: grid;
-    gap: 4rem;
-    padding-block: 4rem;
+    gap: 32px;
+    padding-block: 24px;
   }
 
-  header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    justify-content: space-between;
-    gap: 2rem;
-  }
-
-  header > div {
-    display: grid;
-    gap: 1rem;
-  }
-
-  .stats {
-    display: flex;
-    gap: 2.5rem;
-    margin: 0;
-  }
-
-  .stats dt {
-    font-size: 0.8rem;
-    color: var(--faint);
-  }
-
-  .stats dd {
-    margin: 0.3rem 0 0;
-    font: 800 2.6rem / 1 var(--wide);
-    font-stretch: 125%;
+  header p {
+    margin: 4px 0 0;
   }
 
   ul {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
-    gap: 3rem 2.25rem;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 40px 28px;
     margin: 0;
     padding: 0;
     list-style: none;
-  }
-
-  li {
-    rotate: var(--r);
-    transition: rotate 0.5s var(--ease), translate 0.5s var(--ease), scale 0.5s var(--ease);
-    content-visibility: auto;
-    contain-intrinsic-size: auto 300px;
   }
 
   li :global(.card) {
@@ -91,30 +48,36 @@ const sections = new Set(members.map((m) => m.section).filter(Boolean)).size
     cursor: grab;
   }
 
-  /* content-visibility implies paint containment, which would clip a card lifted off its slot, and the
-     scroll-driven entry would leave a card in a half-visible row see-through while held. */
-  ul li[data-plucked] {
+  li[data-plucked] {
+    position: relative;
     z-index: 5;
-    content-visibility: visible;
-    animation: none;
   }
 
   li[data-plucked] :global(.card) {
     cursor: grabbing;
   }
 
-  /* A drop-shadow filter over the card's 3D faces makes Safari shade the whole box, so the lifted shadow reuses the glow layer. */
-  li[data-plucked] :global(.card::before) {
-    background: rgb(0 0 0 / 0.55);
-    translate: 0 2rem;
+  /* A drop-shadow filter over the card's 3D faces makes Safari shade the whole box, so the lifted shadow is its own layer. */
+  li :global(.card.thumb::before) {
+    content: "";
+    position: absolute;
+    inset: 6%;
+    border-radius: 10cqi;
+    background: rgb(0 0 0 / 0.4);
+    filter: blur(9cqi);
+    translate: 0 1.5rem;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+
+  li[data-plucked] :global(.card.thumb::before) {
     opacity: 1;
   }
 
-  li:hover,
-  li:focus-within {
-    rotate: 0deg;
-    translate: 0 -10px;
-    scale: 1.04;
-    z-index: 1;
+  @media (max-width: 560px) {
+    ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px 14px;
+    }
   }
 </style>

@@ -4,24 +4,27 @@ import type { Event, Member } from "./db"
 export const showcaseMember = (): Member => ({
   id: "",
   email: "",
-  name: "你的名字",
+  name: "你的姓名",
   alias: "NBTCA",
   section: "计算机协会",
   role: "社员",
   joined: new Date().getFullYear(),
   github: null,
-  word: null,
   motto: null,
   hue: 212,
-  portrait: null,
-  background: null,
+  photo: null,
+  photo_ratio: 1,
+  layout: "full",
+  zoom: 100,
+  shift_x: 0,
+  shift_y: 0,
   kept: 0,
   hosted: 0,
   badge: null,
 })
 
 export const showcaseEvent = (): Event => {
-  const now = new Date().toISOString()
+  const at = (hours: number) => new Date(Date.now() + hours * 36e5).toISOString()
   return {
     slug: "",
     created_by: "",
@@ -32,14 +35,14 @@ export const showcaseEvent = (): Event => {
     venue_note: "",
     share: null,
     summary: "",
-    video: null,
+    image: null,
     capacity: null,
     needs_info: 0,
     repair: 0,
-    claim_from: now,
-    claim_until: now,
-    starts_at: now,
-    ends_at: now,
+    claim_from: at(0),
+    claim_until: at(72),
+    starts_at: at(72),
+    ends_at: at(74),
     album: null,
   }
 }

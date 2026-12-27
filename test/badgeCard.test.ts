@@ -17,7 +17,6 @@ import {
   readHeader,
   rgb565,
   rgb565a8,
-  splitRows,
   USER_CODE_ALPHABET,
   userCode,
 } from "../src/lib/badgeCard.ts"
@@ -65,12 +64,6 @@ test("crops to the visible pixels and finds nothing in an empty image", () => {
   assert.equal(part.length, 4 * 3 * 4)
   assert.ok([...alpha(part, 4, 3)].every((a) => a === 255))
   assert.equal(opaqueBox(rgba(4, 4, () => [0, 0, 0, 0]), 4, 4), null)
-})
-
-test("splits a top label and a bottom band into two layers", () => {
-  const px = rgba(20, 200, (x, y) => [0, 0, 0, (y >= 10 && y < 20 && x >= 5 && x < 15) || y >= 150 ? 255 : 0])
-  assert.deepEqual(splitRows(px, 20, 200), [{ x: 5, y: 10, w: 10, h: 10 }, { x: 0, y: 150, w: 20, h: 50 }])
-  assert.equal(splitRows(px, 20, 200, 200).length, 1)
 })
 
 test("draws pairing codes from the unambiguous alphabet only", () => {

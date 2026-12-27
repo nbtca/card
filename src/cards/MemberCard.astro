@@ -1,134 +1,117 @@
 ---
-import { mediaUrl, tierOf, type Member, type Stub } from "../lib/db"
-import Stamp from "./Stamp.astro"
+import { mediaUrl, type Member } from "../lib/db"
+import { siteQr } from "../lib/qr"
+import { H, NAVY, photoStyles, W } from "./memberCard"
 
 interface Props {
   member: Member
   size: "thumb" | "full"
-  stamps?: Stub[]
+  // The owner's editor draws the photo window even when it is empty, and can overlay the design grid.
+  editable?: boolean
 }
 
-const { member, size, stamps = [] } = Astro.props
-const SPOTS = [[50, 52], [21, 42], [79, 46]]
-const pressed = stamps.slice(0, SPOTS.length).reverse()
-const { name, alias, section, role, joined, github, motto, hue, word } = member
-const portrait = mediaUrl(member.portrait, size)
-const background = mediaUrl(member.background, size)
+const { member, size, editable = false } = Astro.props
 const full = size === "full"
 const Tag = full ? "div" : "a"
-// Each backdrop-filter layer is a full blur pass; a wall of thumbnails gets by with two.
-const layers = full ? 5 : 2
-const tier = tierOf(member) ?? undefined
-const units = [...(word || alias)].reduce((sum, c) => sum + (/[\u2e80-\uffef]/.test(c) ? 1 : 0.42), 0)
+const photo = mediaUrl(member.photo, size)
+const styles = photoStyles({ layout: member.layout, ratio: member.photo_ratio, zoom: member.zoom, x: member.shift_x, y: member.shift_y })
+const qr = full ? siteQr() : null
+
+// Hundredths of a millimetre, with baselines measured from the original, so browsers never see a sub-pixel font size.
+const view = `0 0 ${W * 100} ${H * 100}`
+const back = [
+  { y: 4430, text: "浙大宁波理工学院", fill: NAVY },
+  { y: 4680, text: "计算机协会", fill: NAVY },
+  { y: 4930, text: "浙江省宁波市鄞州区钱湖南路1号", small: true },
+  { y: 5321, text: "NingboTech University", fill: NAVY },
+  { y: 5571, text: "Computer Association", fill: NAVY },
+  { y: 5821, text: "1 South Qianhu Road" },
+  { y: 6071, text: "Ningbo, China" },
+  { y: 7120, text: "contact@nbtca.space", fill: "#222" },
+  { y: 7370, text: "nbtca.space", fill: "#222" },
+  { y: 7865, text: "To be at the intersection of technology", fill: "#707070", small: true, italic: true },
+  { y: 8115, text: "and liberal arts.", fill: "#707070", small: true, italic: true },
+]
+const LEFT = 441.2
+const QR = 1128.9
+const eighths = Array.from({ length: 9 }, (_, i) => i)
 ---
 
 <Tag
   class:list={["card", size]}
   href={full ? undefined : `/members/${member.id}`}
   data-card={full ? "stage" : "thumb"}
-  data-tier={tier}
-  style={`--hue: ${hue}; --fit: min(46cqi, ${(88 / Math.max(units, 1)).toFixed(2)}cqi)${member.id ? `; view-transition-name: member-${member.id}` : ""}`}
-  aria-label={full ? "翻转社员卡" : `${name} 的社员卡`}
+  style={member.id ? `view-transition-name: member-${member.id}` : undefined}
+  aria-label={full ? `${member.name} 的社员卡，翻转` : `${member.name} 的社员卡`}
   {...full && { role: "button", tabindex: 0, "aria-pressed": "false" }}
 >
   <div class="tilt">
     <div class="flip">
       <section class="face front">
-        <div class="layer sky">
-          {background && <img src={background} alt="" decoding="async" loading={full ? "eager" : "lazy"} />}
-        </div>
-        <span class="layer word" data-fit="0.88" aria-hidden="true">{word || alias}</span>
-        <div class="layer subject">
-          {portrait
-            ? <img src={portrait} alt={name} decoding="async" loading={full ? "eager" : "lazy"} />
-            : <span class="ring"><i class="band" /></span>}
-        </div>
-        <div class="blurs" aria-hidden="true">
-          {Array.from({ length: layers }, (_, i) => <div style={`--index: ${i + 1}; --layers: ${layers}`} />)}
-        </div>
-        <header class="topline">
-          <span>NBTCA</span>
-          <span>Since {joined}</span>
-        </header>
-        <div class="meta">
-          <p class="name">{name}</p>
-          <p class="sub">{[section, role].filter(Boolean).join(" · ")}</p>
-        </div>
-        {full && <div class="sparkle" />}
-        <div class="frame" aria-hidden="true"><i class="band" /></div>
-        <div class="glare" />
+        <span class="seal" />
+        <svg class="print" viewBox={view} aria-hidden="true">
+          <text class="name" x={W * 50} y="3979" data-name>{member.name}</text>
+        </svg>
+        {(photo || editable) && (
+          <div class="photo" style={styles.window} data-photo>
+            <img src={photo ?? undefined} hidden={!photo} style={styles.image} alt="" draggable="false" decoding="async" loading={full ? "eager" : "lazy"} />
+            {editable && <span class="empty" hidden={!!photo}>添加照片</span>}
+          </div>
+        )}
+        {editable && (
+          <svg class="grid" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+            {eighths.map((i) => <path d={`M${(W / 2 + (i - 4) * 5.644).toFixed(3)} 0V${H}M0 ${(i * H) / 8}H${W}`} />)}
+            <path class="key" d={`M0 ${(H * 7) / 32}H${W}M0 37.45H${W}M0 45.6H${W}`} />
+            <path class="key portrait" d={`M6.99 45.6V${H}M${W - 6.99} 45.6V${H}M6.99 49.6H${W - 6.99}`} />
+          </svg>
+        )}
       </section>
 
-      {full && (
+      {qr && (
         <section class="face back">
-          {pressed.length
-            ? (
-                <div class="stamps">
-                  {pressed.map((s, i) => (
-                    <div style={`--x0: ${SPOTS[pressed.length - 1 - i]![0]}%; --y0: ${SPOTS[pressed.length - 1 - i]![1]}%`}>
-                      <Stamp event={s} seed={s.pass_id} />
-                    </div>
-                  ))}
-                </div>
-              )
-            : <span class="ring"><i class="band" /></span>}
-          <dl>
-            <div><dt>代号</dt><dd>{alias}</dd></div>
-            <div><dt>入会</dt><dd>{joined}</dd></div>
-            <div><dt>部门</dt><dd>{section || "—"}</dd></div>
-            <div><dt>身份</dt><dd>{role}</dd></div>
-            <div><dt>入场</dt><dd>{member.kept} 场</dd></div>
-            {member.hosted > 0 && <div><dt>发起</dt><dd>{member.hosted} 场</dd></div>}
-            {github && <div><dt>GitHub</dt><dd>@{github}</dd></div>}
-          </dl>
-          <p class="motto">{motto || "To be at the intersection of technology and liberal arts."}</p>
-          <p class="org">浙大宁波理工学院计算机协会</p>
-          <div class="sparkle" />
-          <div class="frame" aria-hidden="true"><i class="band" /></div>
-          <div class="glare" />
+          <svg class="print" viewBox={view} aria-hidden="true">
+            {back.map(({ y, text, fill = "#404040", small, italic }) => (
+              <text x={LEFT} y={y} fill={fill} font-size={small ? 169.3 : 176.4} font-style={italic ? "italic" : undefined}>{text}</text>
+            ))}
+            <path fill={NAVY} shape-rendering="crispEdges" transform={`translate(${W * 100 - LEFT - QR} ${H * 100 - LEFT - QR}) scale(${QR / qr.size})`} d={qr.path} />
+          </svg>
         </section>
       )}
     </div>
   </div>
 </Tag>
 
-<style>
-.card {
-  --px: calc(50% + var(--x, 0) * 50%);
-  --py: calc(50% + var(--y, 0) * 50%);
+<script>
+  import "./fitName"
+</script>
 
-  --tint: oklch(0.62 0.16 var(--hue));
+<style>
+/* Only the characters printed on the back, so a member's name never mixes two fonts. */
+@font-face {
+  font-family: "Card Han";
+  src: url("/fonts/card-han-400.woff2") format("woff2");
+  font-display: swap;
+}
+
+.card {
+  --navy: #124689;
+  --latin: Helvetica, Arial;
+  --han: "Source Han Sans SC", "Source Han Sans CN", "思源黑体", "PingFang SC", "Microsoft YaHei", sans-serif;
   display: block;
   position: relative;
   width: 100%;
-  aspect-ratio: 5 / 7;
+  aspect-ratio: 53.98 / 85.6;
   perspective: 1200px;
   container-type: inline-size;
   text-decoration: none;
-  color: #fff;
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
 }
 
-.card.thumb::before {
-  content: "";
-  position: absolute;
-  inset: 6%;
-  border-radius: 10cqi;
-  background: oklch(0.65 0.2 var(--hue));
-  filter: blur(9cqi);
-  opacity: 0;
-  transition: opacity 0.4s;
-}
-
-.card.thumb:is(:hover, :focus-visible)::before {
-  opacity: 0.75;
-}
-
 .card.full {
-  width: min(400px, 100%, (100svh - 22rem) * 5 / 7);
+  width: min(360px, 100%, (100svh - 18rem) * 53.98 / 85.6);
   cursor: pointer;
 }
 
@@ -137,8 +120,8 @@ const units = [...(word || alias)].reduce((sum, c) => sum + (/[\u2e80-\uffef]/.t
 }
 
 .card:focus-visible .face {
-  outline: 2px solid var(--tint);
-  outline-offset: 4px;
+  outline: 3px solid #86b5ed;
+  outline-offset: 3px;
 }
 
 .tilt,
@@ -149,11 +132,11 @@ const units = [...(word || alias)].reduce((sum, c) => sum + (/[\u2e80-\uffef]/.t
 }
 
 .tilt {
-  transform: rotateX(calc(var(--y, 0) * -11deg)) rotateY(calc(var(--x, 0) * 13deg));
+  transform: rotateX(calc(var(--y, 0) * -5deg)) rotateY(calc(var(--x, 0) * 6deg));
 }
 
 .flip {
-  transition: transform 0.8s cubic-bezier(0.3, 1.3, 0.5, 1);
+  transition: transform 0.6s var(--ease);
 }
 
 [data-flipped] .flip {
@@ -164,288 +147,88 @@ const units = [...(word || alias)].reduce((sum, c) => sum + (/[\u2e80-\uffef]/.t
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: 7cqi;
-  /* backdrop-filter escapes border-radius once the card is tilted in 3D */
-  clip-path: inset(0 round 7cqi);
+  border-radius: 5.89cqi;
   backface-visibility: hidden;
-  background: #0d1117;
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.08) inset,
-    0 3cqi 9cqi -3cqi oklch(0.4 0.15 var(--hue) / 0.7);
+  background: #fff;
+  box-shadow: 0 18px 38px -12px rgb(25 53 96 / 0.21), 0 2px 6px rgb(25 53 96 / 0.09);
 }
 
 .back {
   transform: rotateY(180deg);
 }
 
-.layer {
+.print,
+.grid {
   position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 
-.sky {
-  inset: -6%;
-  translate: calc(var(--x, 0) * 2.5cqi) calc(var(--y, 0) * -2cqi);
-  background:
-    radial-gradient(90% 55% at 50% 100%, oklch(0.82 0.13 calc(var(--hue) + 45)), transparent 70%),
-    radial-gradient(60% 40% at 80% 15%, oklch(0.6 0.16 calc(var(--hue) - 30) / 0.6), transparent 70%),
-    linear-gradient(oklch(0.2 0.08 var(--hue)), oklch(0.48 0.16 var(--hue)) 65%, oklch(0.72 0.13 calc(var(--hue) + 25)));
-}
-
-.sky::after {
-  --line: rgb(255 255 255 / 0.12);
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(90deg, var(--line) 1px, transparent 1px 10cqi) 0 0 / 10cqi 10cqi,
-    linear-gradient(var(--line) 1px, transparent 1px 10cqi) 0 0 / 10cqi 10cqi;
-  mask: linear-gradient(transparent 20%, #fff 75%);
-}
-
-.sky img,
-.subject img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.sky img {
-  filter: saturate(1.3) brightness(0.9);
-}
-
-.word {
-  top: 9%;
-  left: 50%;
-  font: 800 var(--fit) / 0.85 var(--display);
-  font-synthesis: none;
-  text-transform: uppercase;
-  white-space: nowrap;
-  translate: calc(-50% + var(--x, 0) * -3cqi) calc(var(--y, 0) * -2.5cqi);
-}
-
-.word {
-  color: rgb(255 255 255 / 0.92);
-}
-
-.subject {
-  inset: 0;
-  translate: calc(var(--x, 0) * 4.5cqi) calc(var(--y, 0) * -3.5cqi);
-}
-
-.subject img {
-  scale: 1.08;
-  object-position: 50% 100%;
-}
-
-.ring {
-  position: absolute;
-  display: block;
-  aspect-ratio: 1;
-  overflow: hidden;
-  background: #fff;
-  mask: url("/logo.svg") center / contain no-repeat;
-}
-
-.subject .ring {
-  width: 92cqi;
-  left: 4cqi;
-  top: 38%;
-  opacity: 0.9;
-  animation: spin 80s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    rotate: 1turn;
-  }
-}
-
-.blurs > div {
-  --blur: calc(sin((var(--layers) - var(--index)) / var(--layers) * 45deg) * 12cqi);
-  --stop: calc(sin(var(--index) / var(--layers) * 45deg) * 35);
-  position: absolute;
-  inset: 0;
-  backdrop-filter: blur(var(--blur));
-  mask: radial-gradient(150% 120% at 50% 100%, #fff 18%, transparent calc((18 + var(--stop)) * 1%));
-}
-
-.topline {
-  position: absolute;
-  inset: 5cqi 6cqi auto;
-  display: flex;
-  justify-content: space-between;
-  font: 4.6cqi / 1 var(--display);
-  letter-spacing: 0.12em;
-  opacity: 0.85;
-}
-
-.meta {
-  position: absolute;
-  inset: auto 0 0;
-  padding: 0 6cqi 7cqi;
-  text-align: center;
-  text-shadow: 0 0.5cqi 2cqi rgb(0 0 0 / 0.25);
-}
-
-.meta p {
-  margin: 0;
+.print {
+  font-family: var(--latin), "Card Han", var(--han);
 }
 
 .name {
-  position: relative;
-  font-size: 7.6cqi;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font: 500 652.6px var(--latin), var(--han);
+  text-anchor: middle;
 }
 
-.name::before {
-  content: "";
+/* 64 pt across, centred 7/32 of the way down. The file turns white in dark mode, so only its shape is used. */
+.seal {
   position: absolute;
+  top: 21.875%;
   left: 50%;
-  bottom: calc(100% + 3cqi);
-  width: 10cqi;
-  height: 1px;
-  background: #fff;
-  translate: -50% 0;
-}
-
-.sub {
-  margin-top: 1.2cqi !important;
-  font-size: 4cqi;
-  opacity: 0.8;
-}
-
-.glare {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.band {
-  position: absolute;
-  inset: -100%;
-  background: linear-gradient(115deg, var(--foil, transparent 44%, #ffc4c1 47%, #fff6c2 49%, #d4ffc4 51%, #c6fffb 53%, #c9d3ff 55%, #f0cfff 57%, transparent 60%));
-  translate: calc(var(--x, 0) * -32%) calc(var(--y, 0) * -24%);
-  opacity: min(1, calc((abs(var(--x, 0)) + abs(var(--y, 0))) * 1.4));
-  will-change: translate, opacity;
-}
-
-.card[data-tier="gold"] {
-  --edge: rgb(255 216 140 / 0.3);
-  --foil: transparent 42%, #fff3cf 46%, #ffd56b 50%, #fff8e1 53%, #e8ad3d 57%, transparent 61%;
-}
-
-.card[data-tier="aurora"] {
-  --edge: rgb(170 200 255 / 0.3);
-  --foil: transparent 40%, #9ff6ff 44%, #7aa8ff 48%, #c99bff 52%, #ff9bd8 56%, #fff1a8 59%, transparent 63%;
-}
-
-.frame {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  padding: 0.6cqi;
-  border-radius: inherit;
-  background: var(--edge, rgb(255 255 255 / 0.12));
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
-}
-
-.sparkle {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 9 -5.4 0 0 0 9 -5.4 0 0 0 9 -5.4 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E")
-    var(--px) var(--py) / 30cqi 30cqi;
-  mix-blend-mode: color-dodge;
-  opacity: calc((abs(var(--x, 0)) + abs(var(--y, 0))) * 0.8);
-  mask: radial-gradient(circle at var(--px) var(--py), #fff, transparent 60%);
-}
-
-.glare {
-  background: radial-gradient(farthest-corner circle at var(--px) var(--py), rgb(255 255 255 / 0.32), transparent 55%);
-  mix-blend-mode: overlay;
-}
-
-.back {
-  display: grid;
-  grid-template-rows: auto 1fr auto auto;
-  gap: 5cqi;
-  padding: 9cqi 8cqi 7cqi;
-  background:
-    radial-gradient(100% 60% at 50% 0%, oklch(0.5 0.14 var(--hue) / 0.55), transparent),
-    linear-gradient(160deg, var(--brand), #001a33);
-}
-
-.back .ring {
-  position: relative;
-  width: 46cqi;
-  justify-self: center;
-  color: #fff;
-}
-
-.back .stamps {
-  position: relative;
-  height: 46cqi;
-}
-
-.stamps > div {
-  position: absolute;
-  left: var(--x0);
-  top: var(--y0);
-  width: 31cqi;
+  width: 41.83%;
+  aspect-ratio: 1;
   translate: -50% -50%;
+  background: var(--navy);
+  mask: url("/logo.svg") center / contain no-repeat;
 }
 
-.stamps :global(.stamp-mark) {
-  color: color-mix(in oklch, var(--ink) 62%, #fff);
-  mix-blend-mode: normal;
-  opacity: 0.92;
+.photo {
+  position: absolute;
+  top: 53.271%;
+  bottom: 0;
+  overflow: hidden;
 }
 
-.back dl {
+.photo img {
+  position: absolute;
+  max-width: none;
+}
+
+.empty {
+  position: absolute;
+  inset: 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-content: center;
-  gap: 4cqi 6cqi;
-  margin: 0;
+  place-items: center;
+  background: #eff4fb;
+  color: var(--navy);
+  font: 4.4cqi / 1 var(--sans);
 }
 
-.back dt {
-  font: 3.4cqi / 1 var(--display);
-  letter-spacing: 0.16em;
-  opacity: 0.6;
+.grid {
+  display: none;
 }
 
-.back dd {
-  margin: 1.2cqi 0 0;
-  font-size: 4.6cqi;
-  font-weight: 600;
+[data-grid] .grid {
+  display: block;
 }
 
-.motto {
-  margin: 0;
-  padding-top: 4cqi;
-  border-top: 1px solid rgb(255 255 255 / 0.18);
-  font-size: 4cqi;
-  line-height: 1.6;
-  opacity: 0.85;
+.grid path {
+  fill: none;
+  stroke: rgb(18 70 137 / 0.25);
+  stroke-width: 0.12;
 }
 
-.org {
-  margin: 0;
-  font-size: 3.2cqi;
-  letter-spacing: 0.2em;
-  opacity: 0.55;
+.grid .key {
+  stroke: rgb(18 70 137 / 0.74);
+  stroke-width: 0.2;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .subject .ring {
-    animation: none;
-  }
-
   .flip {
     transition: none;
   }

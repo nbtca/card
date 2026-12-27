@@ -1,63 +1,79 @@
 ---
 import Base from "../layouts/Base.astro"
-import { checkInPhase, recentEvents } from "../lib/db"
+import { checkInOpensAt, checkInPhase, db, recentEvents } from "../lib/db"
+import { formatClock, formatSerial, formatShort } from "../lib/format"
+
+interface Guest {
+  name: string
+  serial: number
+  redeemed_at: number | null
+}
 
 const events = await recentEvents()
-// The door usually has one event checking in, so it is chosen already.
-const current = events.find((e) => checkInPhase(e) === "open")?.slug
+const open = events.filter((e) => checkInPhase(e) === "open")
+const next = events.find((e) => checkInPhase(e) === "early")
+const since = Date.now()
+const byName = new Intl.Collator("zh-CN").compare
+const lists = await Promise.all(
+  open.map(async (event) => {
+    const { results } = await db().prepare("SELECT name, serial, redeemed_at FROM passes WHERE event = ? ORDER BY serial").bind(event.slug).all<Guest>()
+    return { event, guests: results.sort((a, b) => byName(a.name, b.name)) }
+  }),
+)
 ---
 
-<Base title="核销 · NBTCA">
+<Base title="签到 · NBTCA">
   <main class="wrap">
-    <header class="reveal">
-      <p class="eyebrow">Check-in</p>
-      <h1>扫码核销</h1>
+    <header>
+      <h1>签到</h1>
+      <p class="muted">
+        {open.length ? "来宾报上姓名后，先向对方问好，再选择名单上的姓名。" : next ? `“${next.title}”从 ${formatShort(checkInOpensAt(next))} 起可以签到，届时名单会显示在这里。` : "目前没有可以签到的活动。"}
+      </p>
     </header>
-    <div class="viewfinder reveal" style="--i: 1">
-      <video muted playsinline data-video></video>
-      <span class="corners" aria-hidden="true" />
-      <span class="line" aria-hidden="true" />
-      <button class="button" type="button" data-start>打开摄像头</button>
-    </div>
-    <p class="queue" data-queue hidden></p>
+    <p class="notice queue" data-queue hidden></p>
+    {lists.some((l) => l.guests.length > 8) && <div class="form"><input type="search" placeholder="搜索姓名或编号" aria-label="搜索名单" autocomplete="off" data-search /></div>}
+    {lists.map(({ event, guests }) => (
+      <section data-list={event.slug} data-after={since}>
+        <div class="head">
+          <h2>{event.title}</h2>
+          <p class="muted"><span data-in>{guests.filter((g) => g.redeemed_at).length}</span> / <span data-all>{guests.length}</span> 已入场</p>
+        </div>
+        <ul>
+          {guests.map((g) => (
+            <li>
+              <button type="button" data-serial={g.serial} data-name={g.name} disabled={!!g.redeemed_at}>
+                <i aria-hidden="true" />
+                <b>{g.name}</b>
+                <span data-note>{g.redeemed_at ? formatClock(g.redeemed_at) : formatSerial(g.serial)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {!guests.length && <p class="muted">还没有人领取。</p>}
+      </section>
+    ))}
+    {open.length > 0 && <p class="muted" data-missing>名单里没有对方？如果是刚刚领取的，请<a href="/scan">刷新名单</a>。</p>}
+    <details class="fold">
+      <summary>扫描入场码<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></summary>
+      <div class="viewfinder">
+        <video muted playsinline data-video></video>
+        <span class="corners" aria-hidden="true" />
+        <button class="button" type="button" data-start>打开相机</button>
+      </div>
+    </details>
     <span class="flash" data-flash hidden aria-hidden="true" />
     <output class="result" data-result hidden>
-      <span class="icon" aria-hidden="true" />
       <strong data-headline></strong>
       <span data-detail></span>
+      <button class="action" type="button" data-undo hidden>撤销</button>
     </output>
-    <details class="panel manual reveal" style="--i: 2" data-current={current}>
-      <summary>扫不出来？按编号核销</summary>
-      <form class="form" data-manual>
-        <label>
-          活动
-          <select name="event" required>
-            {events.map((e) => <option value={e.slug} selected={e.slug === current}>{e.title}{e.slug === current && " · 正在入场"}</option>)}
-          </select>
-        </label>
-        <label>
-          券上的编号
-          <input name="serial" type="number" min="1" inputmode="numeric" required />
-        </label>
-        <button class="button ghost">核销</button>
-      </form>
-    </details>
-    <dialog class="confirm panel" data-confirm aria-labelledby="confirm-title">
-      <form method="dialog">
-        <h2 id="confirm-title">确认核销这张券？</h2>
-        <p><span data-confirm-event></span><br /><strong data-confirm-serial></strong></p>
-        <div class="actions">
-          <button class="button" value="ok">核销</button>
-          <button class="button ghost" value="">取消</button>
-        </div>
-      </form>
-    </dialog>
   </main>
 </Base>
 
 <script>
   import { formatClock, formatSerial, formatTime } from "../lib/format"
-  import { chime } from "../lib/sound"
+  import type { Entry } from "./api/entries"
+  import { chime, tap } from "../lib/sound"
 
   const video = document.querySelector<HTMLVideoElement>("[data-video]")!
   const start = document.querySelector<HTMLButtonElement>("[data-start]")!
@@ -78,34 +94,38 @@ const current = events.find((e) => checkInPhase(e) === "open")?.slug
 
   // Throws only when the request never reached the server, which is when a scan is kept for later.
   async function send(scan: Scan): Promise<Outcome> {
-    const response = await fetch("/api/redeem", { method: "POST", body: JSON.stringify(scan) })
+    const response = await fetch("/api/redeem", { method: "POST", body: JSON.stringify(scan), keepalive: true })
     if (response.status === 404) return { status: "unknown" }
     if (!response.ok) throw new Error(String(response.status))
     return response.json()
   }
 
   const flash = document.querySelector<HTMLElement>("[data-flash]")!
+  let hide = 0
+  const undo = result.querySelector<HTMLButtonElement>("[data-undo]")!
   function show(outcome: Outcome) {
+    clearTimeout(hide)
+    undo.hidden = true
     result.dataset.status = outcome.status
     result.hidden = true
     void result.offsetWidth
     result.hidden = false
     headline.textContent = {
-      ok: "核销成功",
-      already: "已经核销过",
-      unknown: "无效的通行证",
-      early: "还没到核销时间",
-      ended: "活动已经结束",
-      queued: "已离线记下",
+      ok: "已入场",
+      already: "此前已入场",
+      unknown: "找不到这张活动券",
+      early: "尚未开始签到",
+      ended: "活动已结束",
+      queued: "已离线记录",
     }[outcome.status]
-    const who = `${outcome.name} · ${outcome.title} · ${formatSerial(outcome.serial!)}`
+    const who = `${outcome.name} · ${outcome.title} · 编号 ${formatSerial(outcome.serial!)}`
     detail.textContent = {
       ok: who,
       already: `${who} · ${formatClock(outcome.redeemedAt!)} 已入场`,
-      unknown: "不是本站的券。",
-      early: `${who} · ${formatTime(outcome.startsAt!)} 开始，开场前一小时起可核销`,
+      unknown: "请扫描活动券上的入场码。",
+      early: `${who} · ${formatTime(outcome.startsAt!)} 开始，开始前 1 小时起可以签到`,
       ended: `${who} · 活动期间未使用`,
-      queued: "没有网络，联网后按扫码时间自动补交。",
+      queued: "未连接网络，联网后会自动上传。",
     }[outcome.status]
     const good = outcome.status === "ok" || outcome.status === "queued"
     navigator.vibrate?.(good ? 80 : [60, 60, 60])
@@ -117,6 +137,8 @@ const current = events.find((e) => checkInPhase(e) === "open")?.slug
   }
 
   const QUEUE = "card:scan-queue"
+  // A tap on the list waits this long before it is sent, so a slip can be taken back.
+  const HOLD = 4000
   const queueLine = document.querySelector<HTMLElement>("[data-queue]")!
   const readQueue = (): Scan[] => {
     try {
@@ -129,20 +151,22 @@ const current = events.find((e) => checkInPhase(e) === "open")?.slug
     try {
       localStorage.setItem(QUEUE, JSON.stringify(scans))
     } catch {}
-    queueLine.hidden = !scans.length
-    queueLine.textContent = `还有 ${scans.length} 张离线扫的券等待补交`
+    const waiting = scans.filter((s) => Date.now() - (s.at ?? 0) > HOLD * 2).length
+    queueLine.hidden = !waiting
+    queueLine.textContent = `有 ${waiting} 次签到尚未上传，联网后会自动上传`
   }
   const same = (a: Scan, b: Scan) => JSON.stringify({ ...a, at: 0 }) === JSON.stringify({ ...b, at: 0 })
 
   let flushing = false
-  async function flush() {
+  async function flush(everything = false) {
     if (flushing || !navigator.onLine) return
     flushing = true
     const rejected: string[] = []
     for (const scan of readQueue()) {
+      if (!everything && Date.now() - (scan.at ?? 0) < HOLD) continue
       try {
         const outcome = await send(scan)
-        if (outcome.status !== "ok" && outcome.status !== "already") rejected.push(outcome.name ?? "一张未知的码")
+        if (outcome.status !== "ok" && outcome.status !== "already") rejected.push(outcome.name ?? "未知的活动券")
         writeQueue(readQueue().filter((s) => !same(s, scan)))
       } catch {
         break
@@ -151,10 +175,11 @@ const current = events.find((e) => checkInPhase(e) === "open")?.slug
     flushing = false
     if (rejected.length) {
       queueLine.hidden = false
-      queueLine.textContent = `补交完成，其中 ${rejected.length} 张没有通过：${rejected.join("、")}`
+      queueLine.textContent = `有 ${rejected.length} 次签到未通过：${rejected.join("、")}`
     }
   }
-  addEventListener("online", flush)
+  addEventListener("online", () => flush())
+  document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && flush(true))
   setInterval(flush, 15000)
   writeQueue(readQueue())
   flush()
@@ -207,7 +232,7 @@ const current = events.find((e) => checkInPhase(e) === "open")?.slug
     try {
       video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
     } catch {
-      start.textContent = "无法打开摄像头"
+      start.textContent = "无法打开相机"
       return
     }
     await video.play()
@@ -230,51 +255,206 @@ const current = events.find((e) => checkInPhase(e) === "open")?.slug
     tick()
   })
 
-  const manual = document.querySelector<HTMLFormElement>("[data-manual]")!
-  const confirm = document.querySelector<HTMLDialogElement>("[data-confirm]")!
+  const lists = [...document.querySelectorAll<HTMLElement>("[data-list]")]
+  const rowOf = (list: HTMLElement, serial: number) => list.querySelector<HTMLButtonElement>(`[data-serial="${serial}"]`)
+  const mark = (row: HTMLButtonElement, at: number | null) => {
+    if (row.disabled === (at !== null)) return
+    row.disabled = at !== null
+    row.querySelector("[data-note]")!.textContent = at === null ? formatSerial(Number(row.dataset.serial)) : formatClock(at)
+    const count = row.closest("[data-list]")!.querySelector("[data-in]")!
+    count.textContent = String(Number(count.textContent) + (at === null ? -1 : 1))
+  }
 
-  manual.addEventListener("submit", (e) => {
-    e.preventDefault()
-    const event = manual.querySelector("select")!
-    const serial = Number(manual.querySelector("input")!.value)
-    confirm.querySelector("[data-confirm-event]")!.textContent = event.selectedOptions[0].text
-    confirm.querySelector("[data-confirm-serial]")!.textContent = formatSerial(serial)
-    confirm.returnValue = ""
-    confirm.showModal()
-    confirm.addEventListener(
-      "close",
-      () => {
-        if (confirm.returnValue === "ok") redeem({ event: event.value, serial })
-      },
-      { once: true },
-    )
-  })
+  const search = document.querySelector<HTMLInputElement>("[data-search]")
+  const filter = () => {
+    const query = search!.value.trim().toLowerCase()
+    for (const row of document.querySelectorAll<HTMLElement>("[data-serial]")) {
+      row.parentElement!.hidden = !row.dataset.name!.toLowerCase().includes(query) && !row.dataset.serial!.padStart(4, "0").includes(query)
+    }
+  }
+  search?.addEventListener("input", filter)
+
+  for (const list of lists) {
+    list.addEventListener("click", (e) => {
+      const row = (e.target as Element).closest<HTMLButtonElement>("[data-serial]")
+      if (!row || row.disabled) return
+      const scan = { event: list.dataset.list!, serial: Number(row.dataset.serial), at: Date.now() }
+      writeQueue([...readQueue(), scan])
+      mark(row, scan.at)
+      tap()
+      navigator.vibrate?.(20)
+      if (search?.value) {
+        search.value = ""
+        filter()
+      }
+      result.dataset.status = "ok"
+      headline.textContent = row.dataset.name!
+      detail.textContent = "已入场"
+      undo.hidden = false
+      result.hidden = false
+      undo.onclick = () => {
+        writeQueue(readQueue().filter((s) => !same(s, scan)))
+        mark(row, null)
+        result.hidden = true
+      }
+      clearTimeout(hide)
+      hide = window.setTimeout(() => {
+        result.hidden = true
+        undo.hidden = true
+        flush()
+      }, HOLD)
+    })
+  }
+  // Taps kept from an earlier visit are already done as far as this member is concerned.
+  for (const scan of readQueue()) {
+    if (!("event" in scan)) continue
+    const row = lists.find((l) => l.dataset.list === scan.event)?.querySelector<HTMLButtonElement>(`[data-serial="${scan.serial}"]`)
+    if (row) mark(row, scan.at ?? Date.now())
+  }
+
+  // Follows what other members check in on their own phones.
+  const follow = async () => {
+    if (document.visibilityState === "visible") {
+      for (const list of lists) {
+        try {
+          const response = await fetch(`/api/entries?event=${list.dataset.list}&after=${list.dataset.after}`, { cache: "no-store" })
+          const entries: Entry[] = response.ok ? await response.json() : []
+          if (entries.length) list.dataset.after = String(entries.at(-1)!.received_at)
+          for (const entry of entries) {
+            const row = rowOf(list, entry.serial)
+            if (row) mark(row, entry.redeemed_at)
+          }
+        } catch {
+          break
+        }
+      }
+    }
+    setTimeout(follow, 5000)
+  }
+  if (lists.length) follow()
 </script>
 
 <style>
   main {
-    max-width: 30rem;
+    max-width: 480px;
     display: grid;
-    gap: 1.5rem;
-    padding-block: 2rem;
+    gap: 20px;
+    padding-block: 24px;
   }
 
-  header {
-    display: grid;
-    gap: 0.6rem;
+  header p,
+  section p,
+  [data-missing] {
+    margin: 4px 0 0;
   }
 
-  h1 {
-    font-size: 2rem;
+  [data-missing] {
+    font-size: 15px;
+  }
+
+  [data-missing] a {
+    color: var(--glow);
+  }
+
+  section {
+    display: grid;
+    gap: 12px;
+  }
+
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding-inline: 4px;
+  }
+
+  .head h2 {
+    font-size: 20px;
+  }
+
+  .head p {
+    flex: none;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    border-radius: 20px;
+    overflow: hidden;
+    background: var(--surface);
+    list-style: none;
+  }
+
+  li button {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 56px;
+    padding: 0 16px;
+    border: 0;
+    background: none;
+    color: var(--fg);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  li button:active {
+    background: var(--select);
+  }
+
+  li button:focus-visible {
+    outline-offset: -3px;
+    border-radius: 20px;
+  }
+
+  li + li button {
+    border-top: 1px solid var(--line);
+  }
+
+  li i {
+    flex: none;
+    width: 26px;
+    aspect-ratio: 1;
+    border: 1.5px solid var(--edge);
+    border-radius: 50%;
+  }
+
+  li b {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 400;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  li button span {
+    font-size: 15px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  li button:disabled {
+    cursor: default;
+  }
+
+  li button:disabled b {
+    color: var(--muted);
+  }
+
+  li button:disabled i {
+    border-color: var(--navy);
+    background: var(--navy) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E") center / 18px no-repeat;
   }
 
   .queue {
-    margin: 0;
-    padding: 0.7rem 1rem;
-    border: 1px solid rgb(245 184 61 / 0.35);
-    border-radius: 1rem;
     color: var(--warn);
-    font-size: 0.88rem;
   }
 
   .viewfinder {
@@ -283,11 +463,8 @@ const current = events.find((e) => checkInPhase(e) === "open")?.slug
     display: grid;
     place-items: center;
     overflow: hidden;
-    border-radius: 2rem;
-    background:
-      radial-gradient(closest-side, rgb(59 141 255 / 0.15), transparent),
-      rgb(var(--tint) / 0.03);
-    box-shadow: 0 0 0 1px var(--line) inset, 0 30px 60px -30px rgb(0 0 0 / 0.8);
+    border-radius: 28px;
+    background: #1c1c1e;
   }
 
   video {
@@ -299,10 +476,10 @@ const current = events.find((e) => checkInPhase(e) === "open")?.slug
   }
 
   .corners {
-    --c: rgb(var(--fg-rgb) / 0.7);
-    --l: 2.4rem;
+    --c: #fff;
+    --l: 36px;
     position: absolute;
-    inset: 14%;
+    inset: 16%;
     background:
       linear-gradient(var(--c), var(--c)) 0 0 / var(--l) 3px,
       linear-gradient(var(--c), var(--c)) 0 0 / 3px var(--l),
@@ -313,31 +490,8 @@ const current = events.find((e) => checkInPhase(e) === "open")?.slug
       linear-gradient(var(--c), var(--c)) 100% 100% / var(--l) 3px,
       linear-gradient(var(--c), var(--c)) 100% 100% / 3px var(--l);
     background-repeat: no-repeat;
+    opacity: 0.8;
     pointer-events: none;
-  }
-
-  .line {
-    position: absolute;
-    inset: 14% 14% auto;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, var(--glow), transparent);
-    box-shadow: 0 0 16px var(--glow);
-    animation: sweep 2.4s ease-in-out infinite alternate;
-    pointer-events: none;
-  }
-
-  @keyframes sweep {
-    to {
-      translate: 0 calc(72cqw - 2px);
-    }
-  }
-
-  .viewfinder {
-    container-type: inline-size;
-  }
-
-  [data-live] .corners {
-    --c: rgb(255 255 255 / 0.85);
   }
 
   [data-start] {
@@ -350,12 +504,12 @@ const current = events.find((e) => checkInPhase(e) === "open")?.slug
     inset: 0;
     z-index: 50;
     pointer-events: none;
-    background: rgb(62 207 142 / 0.28);
+    background: rgb(52 199 89 / 0.28);
     animation: flash 0.45s ease-out forwards;
   }
 
   .flash[data-flash="bad"] {
-    background: rgb(255 107 74 / 0.32);
+    background: rgb(255 59 48 / 0.32);
   }
 
   @keyframes flash {
@@ -366,50 +520,46 @@ const current = events.find((e) => checkInPhase(e) === "open")?.slug
 
   @media (prefers-reduced-motion: reduce) {
     .flash {
-      animation-duration: 0.9s;
+      animation-duration: 0.9s !important;
     }
   }
 
   .result {
     --tone: var(--ok);
     position: sticky;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
     z-index: 5;
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0.25rem 1rem;
-    padding: 1.25rem 1.4rem;
-    border-radius: 1.5rem;
-    background: color-mix(in oklch, var(--tone) 18%, var(--bg));
-    box-shadow: 0 0 0 1px color-mix(in oklch, var(--tone) 50%, transparent) inset, 0 24px 50px -20px rgb(0 0 0 / 0.9);
-    animation: rise 0.45s var(--ease);
+    gap: 4px 16px;
+    padding: 16px 20px;
+    border-radius: 20px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1.5px var(--tone) inset, 0 12px 32px rgb(0 0 0 / 0.16);
+    animation: arrive 0.35s var(--ease);
   }
 
-  @keyframes rise {
+  @keyframes arrive {
     from {
       opacity: 0;
-      translate: 0 30px;
+      translate: 0 16px;
     }
   }
 
-  .icon {
-    grid-row: span 2;
-    width: 2.75rem;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: var(--tone);
-    mask: radial-gradient(closest-side, #000 98%, transparent);
-  }
-
   .result strong {
-    font-size: 1.35rem;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.3;
     color: var(--tone);
   }
 
-  .result span:last-child {
-    font-size: 0.9rem;
-    line-height: 1.5;
+  .result .action {
+    grid-area: 1 / 2 / span 2;
+  }
+
+  .result span {
+    font-size: 15px;
     color: var(--muted);
   }
 
@@ -422,52 +572,5 @@ const current = events.find((e) => checkInPhase(e) === "open")?.slug
   [data-status="unknown"],
   [data-status="ended"] {
     --tone: var(--bad);
-  }
-
-  .manual summary {
-    cursor: pointer;
-    color: var(--muted);
-  }
-
-  .manual[open] summary {
-    margin-bottom: 1.25rem;
-  }
-
-  .confirm {
-    width: min(22rem, calc(100vw - 32px));
-    margin: auto;
-    padding: 1.5rem;
-    color: var(--fg);
-    background: var(--bg);
-  }
-
-  .confirm::backdrop {
-    background: rgb(0 0 0 / 0.5);
-  }
-
-  .confirm form {
-    display: grid;
-    gap: 1rem;
-  }
-
-  .confirm h2 {
-    font-size: 1.2rem;
-  }
-
-  .confirm p {
-    margin: 0;
-    line-height: 1.6;
-    color: var(--muted);
-  }
-
-  .confirm strong {
-    color: var(--fg);
-    font-size: 1.1rem;
-    letter-spacing: 0.06em;
-  }
-
-  .actions {
-    display: flex;
-    gap: 0.6rem;
   }
 </style>

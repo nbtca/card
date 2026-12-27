@@ -9,3 +9,9 @@ declare namespace App {
     } | null
   }
 }
+
+declare namespace astroHTML.JSX {
+  interface InputHTMLAttributes {
+    switch?: boolean
+  }
+}

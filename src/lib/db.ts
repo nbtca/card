@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers"
+import type { Layout } from "../cards/memberCard"
 
 export interface Member {
   id: string
@@ -9,11 +10,14 @@ export interface Member {
   role: string
   joined: number
   github: string | null
-  word: string | null
   motto: string | null
   hue: number
-  portrait: string | null
-  background: string | null
+  photo: string | null
+  photo_ratio: number
+  layout: Layout
+  zoom: number
+  shift_x: number
+  shift_y: number
   kept: number
   hosted: number
   badge: string | null
@@ -28,7 +32,7 @@ export interface Event {
   venue: string
   venue_note: string
   summary: string
-  video: string | null
+  image: string | null
   capacity: number | null
   needs_info: number
   repair: number
@@ -72,12 +76,6 @@ export const cachedCard = (email: string) => {
 }
 export const rememberCard = (card: Member) => void cards.set(card.email, { at: Date.now(), card })
 export const forgetCard = (email: string) => void cards.delete(email)
-
-// Hosting an event counts twice: once as an entry and once more here.
-export const tierOf = (m: Pick<Member, "kept" | "hosted">) => {
-  const score = m.kept + m.hosted
-  return score >= 10 ? "aurora" : score >= 5 ? "gold" : null
-}
 
 export const listMembers = async () =>
   (await db().prepare("SELECT * FROM members ORDER BY joined, created_at").all<Member>()).results
@@ -176,8 +174,6 @@ export const checkInPhase = (e: Pick<Event, "starts_at" | "ends_at">, now = Date
   now < Date.parse(e.starts_at) - CHECK_IN_LEAD ? "early" : now > Date.parse(e.ends_at) ? "ended" : "open"
 
 export const thumbKey = (key: string) => key.replace(/(\.\w+)$/, ".thumb$1")
-
-export const posterKey = (key: string) => key.replace(/\.\w+$/, ".poster.webp")
 
 export const mediaUrl = (key: string | null, size: "full" | "thumb" = "full") =>
   key ? `/media/${size === "thumb" ? thumbKey(key) : key}` : null

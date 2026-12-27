@@ -6,7 +6,6 @@ import { formatSerial, formatShort } from "../lib/format"
 interface Props {
   stubs: Stub[]
   guest: boolean
-  eyebrow: string
   title: string
   lede?: string
   empty?: string
@@ -14,35 +13,33 @@ interface Props {
   named?: boolean
 }
 
-const { stubs, guest, eyebrow, title, lede, empty, named = true } = Astro.props
+const { stubs, guest, title, lede, empty, named = true } = Astro.props
 const note = (s: Stub) =>
   s.host
-    ? s.redeemed_at ? "主办" : "主办 · 待开场"
+    ? s.redeemed_at ? "发起人" : "发起人 · 尚未开始"
     : s.redeemed_at
     ? `${formatShort(new Date(s.redeemed_at).toISOString())} 入场`
     : checkInPhase(s) === "open"
-      ? "可以入场了"
-      : `${formatShort(checkInOpensAt(s))} 起入场`
+      ? "可以入场"
+      : `${formatShort(checkInOpensAt(s))} 起可入场`
 ---
 
 <section class="shelf">
   <header>
-    <p class="eyebrow">{eyebrow}</p>
     <h2>{title}</h2>
     {lede && <p class="muted">{lede}</p>}
   </header>
   {!stubs.length && empty && <p class="muted">{empty}</p>}
   <ul>
-    {stubs.map((s, i) => {
+    {stubs.map((s) => {
       const Design = passDesign(s.design)
       return (
-        <li class="rise" style={`--r: ${((i * 7) % 5) - 2}deg`}>
+        <li>
           <Design event={s} pass={stubPass(s)} holder={s.holder} guest={guest} host={!!s.host} size="thumb" transitionName={named ? `pass-${s.slug}` : null} />
           <p>
-            <b>{s.title}</b>
             <span>{note(s)}</span>
-            <small>{formatSerial(s.serial)}</small>
-            {s.album && <a href={s.album}>看相册</a>}
+            {!s.host && <small>编号 {formatSerial(s.serial)}</small>}
+            {s.album && <a href={s.album}>查看相册</a>}
           </p>
         </li>
       )
@@ -53,17 +50,16 @@ const note = (s: Stub) =>
 <style>
   .shelf {
     display: grid;
-    gap: 2.25rem;
+    gap: 24px;
   }
 
   header {
     display: grid;
-    gap: 0.7rem;
+    gap: 6px;
   }
 
   h2 {
-    font: 800 clamp(1.5rem, 3vw, 2rem) / 1.1 var(--wide);
-    font-stretch: 112%;
+    font-size: 28px;
   }
 
   header .muted {
@@ -72,8 +68,8 @@ const note = (s: Stub) =>
 
   ul {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
-    gap: 2.75rem 2rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+    gap: 40px 24px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -82,49 +78,27 @@ const note = (s: Stub) =>
   li {
     min-width: 0;
     display: grid;
-    gap: 1.1rem;
+    gap: 12px;
     align-content: start;
-  }
-
-  li :global(.pass-card.thumb) {
-    rotate: var(--r);
-    transition: rotate 0.4s var(--ease);
-  }
-
-  li:hover :global(.pass-card.thumb),
-  li:focus-within :global(.pass-card.thumb) {
-    rotate: 0deg;
-  }
-
-  li:has(:global([data-torn])) p {
-    margin-top: -30%;
   }
 
   p {
     display: grid;
-    gap: 0.35rem;
+    gap: 2px;
     margin: 0;
-    padding-inline: 0.2rem;
-    font-size: 0.85rem;
+    padding-inline: 4px;
+    font-size: 15px;
     color: var(--muted);
-  }
-
-  b {
-    font-size: 1rem;
-    color: var(--fg);
   }
 
   p a {
     justify-self: start;
-    margin-top: 0.2rem;
     color: var(--glow);
-    font-size: 0.82rem;
     text-decoration: none;
   }
 
   small {
-    font: 600 0.7rem / 1 var(--wide);
-    letter-spacing: 0.12em;
+    font-size: 13px;
     color: var(--faint);
   }
 

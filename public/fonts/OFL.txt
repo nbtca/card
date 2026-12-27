@@ -1,6 +1,4 @@
-Copyright © 2010 by Dharma Type.
-Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
-Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
+Copyright 2014-2025 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source' (card-han, a subset of Source Han Sans CN)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

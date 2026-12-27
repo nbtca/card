@@ -8,16 +8,16 @@ export const parseWall = (wall: string) => Date.parse(`${wall}:00Z`)
 export const toWall = (ms: number) => new Date(ms).toISOString().slice(0, 16)
 
 export const opensPresets = [
-  ["提前一天", DAY],
-  ["提前三天", 3 * DAY],
-  ["提前一周", 7 * DAY],
-  ["提前两周", 14 * DAY],
+  ["提前 1 天", DAY],
+  ["提前 3 天", 3 * DAY],
+  ["提前 1 周", 7 * DAY],
+  ["提前 2 周", 14 * DAY],
 ] as const
 
 export const closesPresets = [
-  ["开场前一天", "start", DAY],
-  ["开场前一小时", "start", HOUR],
-  ["开场时", "start", 0],
+  ["开始前 1 天", "start", DAY],
+  ["开始前 1 小时", "start", HOUR],
+  ["活动开始时", "start", 0],
   ["活动结束时", "end", 0],
 ] as const
 
@@ -52,7 +52,7 @@ export const formatLength = (ms: number) => {
 
 export const scheduleError = (opens: number, closes: number, start: number, end: number) =>
   [opens, closes, start, end].some(Number.isNaN)
-    ? "四个时间都要填。"
+    ? "四个时间都要填写。"
     : end <= start
       ? "活动结束要晚于开始。"
       : closes <= opens
@@ -63,4 +63,4 @@ export const scheduleError = (opens: number, closes: number, start: number, end:
 
 export const summarize = (opens: number, closes: number, start: number, end: number, thisYear: number) =>
   scheduleError(opens, closes, start, end) ??
-  `${formatWallMoment(opens, thisYear)} 开放领取，${formatWallMoment(closes, thisYear)} 停止领取。活动共 ${formatLength(end - start)}，开场前一小时起可以核销。以上均为北京时间。`
+  `${formatWallMoment(opens, thisYear)} 开放领取，${formatWallMoment(closes, thisYear)} 停止领取。活动共 ${formatLength(end - start)}，开始前 1 小时起可以签到。以上均为北京时间。`

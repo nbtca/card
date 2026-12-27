@@ -35,7 +35,7 @@ export const purgePages = (url: URL, paths: string[]) =>
 
 // Media keys are never reused, so a stored copy never goes stale; members' media is reached only after the sign-in check.
 export async function storedMedia(request: Request, load: () => Promise<Response>) {
-  if (request.headers.has("Range") || request.headers.has("If-None-Match")) return load()
+  if (request.headers.has("If-None-Match")) return load()
   const policy = `${new URL(request.url).pathname.startsWith("/media/events/") ? "public" : "private"}, ${FOREVER}`
   const hit = await (await edge()).match(request.url)
   if (hit) return withCacheControl(hit, policy)

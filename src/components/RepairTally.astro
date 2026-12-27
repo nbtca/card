@@ -3,11 +3,10 @@ import RepairTag from "../cards/RepairTag.astro"
 
 type Props = ({ from: string; until: string; alias?: never } | { alias: string; from?: never; until?: never }) & {
   compact?: boolean
-  eyebrow?: string
   title?: string
 }
 
-const { from, until, alias, compact = false, eyebrow, title } = Astro.props
+const { from, until, alias, compact = false, title } = Astro.props
 ---
 
 <section class:list={["tally", { compact }]} data-repair-tally data-from={from} data-until={until} data-alias={alias} hidden>
@@ -15,7 +14,6 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
     <div class="lead">
       {title && (
         <header>
-          {eyebrow && <p class="eyebrow">{eyebrow}</p>}
           <h2>{title}</h2>
         </header>
       )}
@@ -25,10 +23,10 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
     </div>
     {!compact && (
       <div class="pager" data-pager hidden>
-        <button type="button" class="button ghost" data-page="-1" aria-label="往前看">
+        <button type="button" class="button ghost" data-page="-1" aria-label="上一页">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
         </button>
-        <button type="button" class="button ghost" data-page="1" aria-label="往后看">
+        <button type="button" class="button ghost" data-page="1" aria-label="下一页">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
         </button>
       </div>
@@ -129,7 +127,7 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
         }
         const a = li.firstElementChild as HTMLAnchorElement
         fillRepairTag(a.firstElementChild as HTMLElement, r)
-        a.setAttribute("aria-label", `${formatSerial(r.id)} ${repairHeadline(r)} ${repairState(r)}`)
+        a.setAttribute("aria-label", `维修单 ${formatSerial(r.id)} ${repairHeadline(r)} ${repairState(r)}`)
         order.push(li)
       }
       for (const [key, li] of hung) {
@@ -189,8 +187,7 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
   }
 
   h2 {
-    font: 800 clamp(1.5rem, 3vw, 2rem) / 1.1 var(--wide);
-    font-stretch: 112%;
+    font-size: 28px;
   }
 
   .counts {
@@ -203,7 +200,8 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
   }
 
   .counts b {
-    font: 800 1.4rem / 1 var(--wide);
+    font-size: 28px;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--fg);
   }
@@ -283,8 +281,7 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
     inset: calc(0.6rem - 3px) 6px auto;
     height: 6px;
     border-radius: 3px;
-    background: linear-gradient(#d9dde3, #8a919b 55%, #4d535c);
-    box-shadow: 0 6px 12px rgb(0 0 0 / 0.35);
+    background: var(--edge);
   }
 
   /* Tags keep their stacking order, so a swinging corner never passes through a neighbour. The tag under the
@@ -389,8 +386,7 @@ const { from, until, alias, compact = false, eyebrow, title } = Astro.props
     border-radius: 0.4rem 0.4rem 0.9rem 0.9rem;
     background: linear-gradient(160deg, #2b3038, #15181d);
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 10px 18px rgb(0 0 0 / 0.35);
-    font: 700 0.95rem / 1 var(--wide);
-    font-stretch: 112%;
+    font: 700 0.95rem / 1 var(--sans);
     letter-spacing: 0.08em;
     color: #e9ecf1;
     writing-mode: vertical-rl;
