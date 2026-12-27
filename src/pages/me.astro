@@ -150,12 +150,27 @@ const layouts = [
       empty="还没有入场过的活动。"
     />
     {kept.length > 0 && <a class="button ghost recap-link" href="/recap">看年度回顾</a>}
+    <section class="settings">
+      <h2>设置</h2>
+      <div class="rows">
+        <label class="switch"><span>音效</span><input type="checkbox" role="switch" checked data-sound /></label>
+        <div><span>{user.email}</span><a href="/logout">退出登录</a></div>
+      </div>
+    </section>
   </section>
 </Base>
 
 <script>
+  import { setSound, soundOn, tap } from "../lib/sound"
   import { photoStyles, placePhoto, W, zoomRange, type Framing, type Layout } from "../cards/memberCard"
   import type { CardSpec } from "../lib/badgeSync"
+
+  const sound = document.querySelector<HTMLInputElement>("[data-sound]")!
+  sound.checked = soundOn()
+  sound.addEventListener("change", () => {
+    setSound(sound.checked)
+    tap()
+  })
 
   const badges = document.querySelector<HTMLElement>("[data-badges]")
   if (badges) {
@@ -566,6 +581,36 @@ const layouts = [
     display: grid;
     gap: 56px;
     padding-top: 56px;
+  }
+
+  .settings {
+    display: grid;
+    gap: 16px;
+    width: min(100%, 480px);
+  }
+
+  .settings .rows > * {
+    align-items: center;
+    min-height: 52px;
+    padding-block: 0;
+  }
+
+  .settings .rows a {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .settings .rows div {
+    border-top: 1px solid var(--line);
+  }
+
+  .settings .rows div span {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--muted);
+    text-overflow: ellipsis;
   }
 
   .recap-link {

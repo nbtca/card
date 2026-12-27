@@ -45,10 +45,6 @@ const links = [
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <script is:inline>
       const n = navigator
-      try {
-        const theme = localStorage.getItem("card:theme")
-        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme
-      } catch {}
       if ((n.hardwareConcurrency || 8) <= 4 || (n.deviceMemory || 8) <= 4 || n.connection?.saveData) document.documentElement.dataset.lite = ""
     </script>
     <script type="speculationrules" is:inline>
@@ -88,47 +84,17 @@ const links = [
     </header>
     <slot />
     <footer class="wrap" hidden={bare}>
-      <span class="ring" />
-      <p>浙大宁波理工学院计算机协会</p>
-      <button class="toggle" type="button" data-theme-toggle>跟随系统</button>
-      <button class="toggle" type="button" data-sound aria-pressed="true">音效开</button>
-      {user && <a href="/logout">退出登录</a>}
+      <div>
+        <p>浙大宁波理工学院计算机协会</p>
+        <a href="https://nbtca.space">协会主页</a>
+        <a href="https://nbtca.space/repair/create-ticket">预约维修</a>
+      </div>
     </footer>
     <script src="../cards/tilt.ts"></script>
     <script src="../lib/glass.ts"></script>
     <script>
-      import { setSound, soundOn } from "../lib/sound"
-
-      const button = document.querySelector<HTMLButtonElement>("[data-sound]")!
-      const show = () => {
-        button.setAttribute("aria-pressed", String(soundOn()))
-        button.textContent = soundOn() ? "音效开" : "音效关"
-      }
-      button.addEventListener("click", () => {
-        setSound(!soundOn())
-        show()
-      })
-      show()
-
-      const THEMES = ["system", "light", "dark"] as const
-      const LABELS = { system: "跟随系统", light: "浅色", dark: "深色" }
-      const root = document.documentElement
-      const themeButton = document.querySelector<HTMLButtonElement>("[data-theme-toggle]")!
-      const current = () => (root.dataset.theme as (typeof THEMES)[number] | undefined) ?? "system"
-      const label = () => (themeButton.textContent = LABELS[current()])
-      themeButton.addEventListener("click", () => {
-        const next = THEMES[(THEMES.indexOf(current()) + 1) % THEMES.length]!
-        if (next === "system") delete root.dataset.theme
-        else root.dataset.theme = next
-        try {
-          localStorage.setItem("card:theme", next)
-        } catch {}
-        label()
-      })
-      label()
-
       if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js")
-      const mark = () => root.toggleAttribute("data-offline", !navigator.onLine)
+      const mark = () => document.documentElement.toggleAttribute("data-offline", !navigator.onLine)
       addEventListener("online", mark)
       addEventListener("offline", mark)
       mark()
@@ -265,45 +231,35 @@ const links = [
   }
 
   footer {
+    margin-top: 80px;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  footer div {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0 24px;
-    margin-top: 64px;
-    padding-block: 24px calc(env(safe-area-inset-bottom, 0px) + 24px);
-    font-size: 13px;
-    color: var(--muted);
+    padding-block: 10px;
+    border-top: 1px solid var(--edge);
   }
 
   footer p {
     margin: 0 auto 0 0;
   }
 
-  :is(.toggle, footer a) {
+  footer a {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-  }
-
-  .toggle {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-  }
-
-  footer a {
     text-decoration: none;
   }
 
-  :is(.toggle, footer a):hover {
-    color: var(--glow);
-  }
-
-  footer .ring {
-    width: 24px;
+  footer a:hover {
+    color: var(--fg);
+    text-decoration: underline;
   }
 
   @media (max-width: 640px) {
@@ -322,7 +278,8 @@ const links = [
     }
 
     footer p {
-      flex-basis: calc(100% - 48px);
+      flex-basis: 100%;
+      padding-top: 10px;
     }
   }
 </style>
