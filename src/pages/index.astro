@@ -72,13 +72,18 @@ const Featured = passDesign(featured.design)
 
   .pair {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 300px));
+    grid-template-columns: repeat(2, minmax(0, clamp(220px, (100svh - 18rem) * 53.98 / 85.6, 300px)));
     place-items: center;
     justify-content: center;
     gap: clamp(14px, 4vw, 56px);
     width: 100%;
     margin-top: clamp(36px, 6vh, 64px);
     text-align: start;
+  }
+
+  /* On their own pages each card shrinks with the window by its own rule. Side by side, the columns set one width. */
+  .hero .pair > :global(:is(.card, .pass-card)) {
+    width: 100%;
   }
 
   .events {
