@@ -210,6 +210,18 @@ const status =
     z-index: 5;
     display: grid;
     min-width: 11rem;
+    transform-origin: 85% 0;
+  }
+
+  .menu[open] .popup {
+    animation: pop 0.35s var(--ease);
+  }
+
+  @keyframes pop {
+    from {
+      opacity: 0;
+      scale: 0.7;
+    }
   }
 
   .menu .popup a {
@@ -223,7 +235,7 @@ const status =
     white-space: nowrap;
   }
 
-  .menu .popup a:is(:hover, :focus-visible) {
+  .menu .popup a:is(:hover, :focus-visible, :active) {
     background: var(--select);
     outline: none;
   }
@@ -282,6 +294,7 @@ const status =
     .menu .popup {
       right: auto;
       left: 0;
+      transform-origin: 15% 0;
     }
   }
 </style>

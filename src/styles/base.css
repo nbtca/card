@@ -29,7 +29,14 @@
   --warn: light-dark(#8f5a00, #f0c36a);
   --bad: light-dark(#b4232d, #ff9696);
   --sans: -apple-system, system-ui, "PingFang SC", "Source Han Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
-  --ease: cubic-bezier(0.2, 0.9, 0.25, 1);
+  /* Springs, by Apple's duration and bounce: --ease has no bounce, --bounce has 0.25 and is for what a finger lets go. */
+  --ease: linear(0, 0.019 2.5%, 0.079 5.5%, 0.161 8.5%, 0.461 18.5%, 0.622 25%, 0.75 32%, 0.845 39.5%, 0.917 49%, 0.964 61%, 0.987 75.5%, 1);
+  --bounce: linear(0, 0.024 3%, 0.06 5%, 0.109 7%, 0.214 10.5%, 0.559 21%, 0.734 27.5%, 0.863 34%, 0.947 40.5%, 1.004 48.5%, 1.027 58%, 1);
+  --rim:
+    inset 0 0 0 0.5px light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.16)),
+    inset 0.5px 1px 1px -0.5px light-dark(#fff, rgb(255 255 255 / 0.55)),
+    inset -0.5px -1px 1px -0.5px light-dark(#fff, rgb(255 255 255 / 0.3)),
+    0 0 0 0.5px rgb(0 0 0 / 0.06);
   background: var(--bg);
   color: var(--fg);
   -webkit-text-size-adjust: 100%;
@@ -54,6 +61,11 @@ body {
 ::view-transition-group(*) {
   animation-duration: 0.35s;
   animation-timing-function: var(--ease);
+}
+
+/* The transition copies the glass but not its corners, which would show the blur as a square. */
+::view-transition-group(*.glass) {
+  border-radius: 99px;
 }
 
 a {
@@ -134,6 +146,8 @@ p {
   font: 17px/1 var(--sans);
   text-decoration: none;
   cursor: pointer;
+  transition: scale 0.35s var(--ease);
+  -webkit-tap-highlight-color: transparent;
 }
 
 .button.ghost,
@@ -142,17 +156,30 @@ p {
   color: var(--glow);
 }
 
-:is(.button, .action):hover {
-  filter: brightness(0.95);
+@media (hover: hover) {
+  :is(.button, .action):hover {
+    filter: brightness(0.95);
+  }
 }
 
 :is(.button, .action):active {
   scale: 0.97;
+  filter: brightness(0.9);
+  transition-duration: 0.08s;
 }
 
 :is(.button, .action):disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+a:is(.card, .pass-card) {
+  transition: scale 0.35s var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+
+a:is(.card, .pass-card):active:not([data-plucked] *) {
+  scale: 0.98;
 }
 
 .action svg,
@@ -245,6 +272,7 @@ p {
 
 /* Liquid Glass, for navigation and floating controls only. --lens is the refraction lib/glass.ts adds where it works. */
 .glass {
+  view-transition-class: glass;
   background: var(--surface);
   box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.1);
 }
@@ -255,13 +283,40 @@ p {
       background: light-dark(rgb(255 255 255 / 0.62), rgb(38 38 42 / 0.6));
       backdrop-filter: var(--lens, ) blur(6px) saturate(1.8);
       box-shadow:
-        inset 0 0 0 0.5px light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.16)),
-        inset 0.5px 1px 1px -0.5px light-dark(#fff, rgb(255 255 255 / 0.55)),
-        inset -0.5px -1px 1px -0.5px light-dark(#fff, rgb(255 255 255 / 0.3)),
+        var(--rim),
         inset 0 0 12px light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.05)),
-        0 0 0 0.5px rgb(0 0 0 / 0.06),
         0 8px 24px rgb(0 0 0 / 0.1);
     }
+  }
+}
+
+/* Pressed glass swells a little and lights up from the point of touch; a mouse gets only the light. */
+a.glass {
+  position: relative;
+  transition: scale 0.45s var(--bounce);
+  -webkit-tap-highlight-color: transparent;
+}
+
+a.glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(circle at var(--press, 50% 50%), light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.3)), transparent 90px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+
+a.glass:active::after {
+  opacity: 1;
+  transition-duration: 0.05s;
+}
+
+@media (hover: none) {
+  a.glass:active {
+    scale: 1.06;
   }
 }
 
@@ -359,11 +414,27 @@ p {
   stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: rotate 0.25s var(--ease);
+  transition: rotate 0.35s var(--ease);
 }
 
 .fold[open] {
   padding-bottom: 18px;
+}
+
+@supports (interpolate-size: allow-keywords) {
+  .fold {
+    interpolate-size: allow-keywords;
+  }
+
+  .fold::details-content {
+    height: 0;
+    overflow: clip;
+    transition: height 0.35s var(--ease), content-visibility 0.35s allow-discrete;
+  }
+
+  .fold[open]::details-content {
+    height: auto;
+  }
 }
 
 .fold[open] summary {
@@ -401,6 +472,33 @@ p {
 
 .sheet::backdrop {
   background: rgb(0 0 0 / 0.4);
+}
+
+.sheet,
+.sheet::backdrop {
+  opacity: 0;
+  transition: opacity 0.2s, scale 0.35s var(--ease), display 0.2s allow-discrete, overlay 0.2s allow-discrete;
+}
+
+.sheet {
+  scale: 0.94;
+}
+
+.sheet[open],
+.sheet[open]::backdrop {
+  opacity: 1;
+  scale: 1;
+}
+
+@starting-style {
+  .sheet[open],
+  .sheet[open]::backdrop {
+    opacity: 0;
+  }
+
+  .sheet[open] {
+    scale: 0.94;
+  }
 }
 
 .popup {
@@ -546,7 +644,7 @@ p {
   border-radius: 99px;
   background: rgb(var(--tint) / 0.28);
   cursor: pointer;
-  transition: background-color 0.25s var(--ease);
+  transition: background-color 0.25s;
 }
 
 .switch input::after {
@@ -557,7 +655,7 @@ p {
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.2);
-  transition: translate 0.25s var(--ease);
+  transition: translate 0.35s var(--ease), scale 0.35s var(--bounce), background-color 0.2s, box-shadow 0.2s;
 }
 
 .switch input:checked {
@@ -566,6 +664,26 @@ p {
 
 .switch input:checked::after {
   translate: 20px 0;
+}
+
+.switch:active input:enabled::after {
+  scale: 1.3;
+  background: rgb(255 255 255 / 0.4);
+  box-shadow: var(--rim), 0 4px 12px rgb(0 0 0 / 0.2);
+}
+
+/* Safari draws its own switch, which can be dragged and follows the look of the system. */
+@supports (font: -apple-system-body) and (text-wrap: balance) {
+  .switch input {
+    appearance: auto;
+    width: auto;
+    height: auto;
+    background: none;
+  }
+
+  .switch input::after {
+    content: none;
+  }
 }
 
 table {
@@ -592,9 +710,7 @@ th {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
+  ::view-transition-group(*) {
     animation: none !important;
   }
 

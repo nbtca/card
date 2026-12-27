@@ -135,7 +135,7 @@ const crossDay = day(start) !== day(end)
       <div class="group">
         <label class="switch">
           <span>限制名额<small>不限制时，开放期间谁都能领。</small></span>
-          <input type="checkbox" role="switch" checked={event.capacity !== null} data-limit />
+          <input type="checkbox" switch role="switch" checked={event.capacity !== null} data-limit />
         </label>
         <label class="count" hidden={event.capacity === null && error?.field !== "capacity"}>
           最多
@@ -145,11 +145,11 @@ const crossDay = day(start) !== day(end)
         {errorAt("capacity") && <p class="field-error" id="form-error">{errorAt("capacity")}</p>}
         <label class="switch">
           <span>登记学生信息<small>领取时填写学号、姓名、班级和手机号，用于学分申报。只有发起人和管理员能看到。</small></span>
-          <input name="needs_info" type="checkbox" role="switch" checked={event.needs_info === 1} />
+          <input name="needs_info" type="checkbox" switch role="switch" checked={event.needs_info === 1} />
         </label>
         <label class="switch">
           <span>维修日<small>活动页和入场大屏会显示现场修好的电脑数量。</small></span>
-          <input name="repair" type="checkbox" role="switch" checked={event.repair === 1} />
+          <input name="repair" type="checkbox" switch role="switch" checked={event.repair === 1} />
         </label>
       </div>
       <label>

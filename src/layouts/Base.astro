@@ -16,6 +16,7 @@ const links = [
   { href: "/e", label: "活动" },
   user?.member && { href: "/scan", label: "签到" },
 ].filter((l) => !!l)
+const at = links.findIndex(({ href }) => path === href || path.startsWith(`${href}/`))
 ---
 
 <!doctype html>
@@ -65,10 +66,11 @@ const links = [
           <span class="ring" />
           <span>NBTCA Cards</span>
         </a>
-        <div class="links glass">
-          {links.map(({ href, label }) => (
-            <a href={href} aria-current={path === href || path.startsWith(`${href}/`) ? "page" : undefined}>{label}</a>
+        <div class="links glass" data-tabs data-on={at >= 0 ? "" : undefined} style={`--tabs: ${links.length}; --at: ${Math.max(0, at)}`}>
+          {links.map(({ href, label }, i) => (
+            <a href={href} aria-current={i === at ? "page" : undefined} data-lit={i === at ? "" : undefined}>{label}</a>
           ))}
+          <span class="thumb" />
         </div>
         {user
           ? (
@@ -92,6 +94,7 @@ const links = [
     </footer>
     <script src="../cards/tilt.ts"></script>
     <script src="../lib/glass.ts"></script>
+    <script src="../lib/tabs.ts"></script>
     <script>
       if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js")
       const mark = () => document.documentElement.toggleAttribute("data-offline", !navigator.onLine)
@@ -184,9 +187,15 @@ const links = [
 
   .links {
     view-transition-name: nav-links;
-    display: flex;
+    position: relative;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     padding: 4px;
     border-radius: 99px;
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
 
   .links a {
@@ -197,14 +206,50 @@ const links = [
     border-radius: 99px;
   }
 
-  .links a:hover {
-    color: var(--glow);
-  }
-
-  .links a[aria-current] {
-    background: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.14));
+  .links a[data-lit] {
     color: var(--glow);
     font-weight: 600;
+  }
+
+  @media (hover: hover) {
+    .links a:hover {
+      color: var(--glow);
+    }
+  }
+
+  /* Rests as a quiet tint. Under a finger it lifts into clear glass, larger than the bar, and follows. */
+  .thumb {
+    position: absolute;
+    inset: 4px auto 4px 4px;
+    width: calc((100% - 8px) / var(--tabs));
+    border-radius: 99px;
+    background: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.14));
+    opacity: 0;
+    translate: calc(var(--at) * 100%) 0;
+    pointer-events: none;
+    transition: translate 0.45s var(--ease), scale 0.45s var(--bounce), opacity 0.2s, background-color 0.2s, box-shadow 0.2s;
+  }
+
+  .links[data-on] .thumb {
+    view-transition-name: nav-thumb;
+    opacity: 1;
+  }
+
+  .links[data-held] .thumb {
+    scale: 1.14 1.32;
+    background: light-dark(rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.08));
+    backdrop-filter: var(--lens, );
+    box-shadow: var(--rim), 0 6px 18px rgb(0 0 0 / 0.16);
+  }
+
+  .links[data-dragging] .thumb {
+    transition-duration: 0.06s, 0.45s, 0.2s, 0.2s, 0.2s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .links[data-held] .thumb {
+      scale: none;
+    }
   }
 
   .me {
