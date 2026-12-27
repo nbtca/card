@@ -9,10 +9,12 @@ const onScreen = new IntersectionObserver((entries) => {
 
 function follow(card: HTMLElement) {
   onScreen.observe(card)
-  let x = 0, y = 0, tx = 0, ty = 0, frame = 0
-  const step = () => {
-    x += (tx - x) * 0.14
-    y += (ty - y) * 0.14
+  let x = 0, y = 0, tx = 0, ty = 0, frame = 0, last = 0
+  const step = (now: number) => {
+    const pull = 1 - Math.exp(-(now - last) / 110)
+    last = now
+    x += (tx - x) * pull
+    y += (ty - y) * pull
     card.style.setProperty("--x", x.toFixed(4))
     card.style.setProperty("--y", y.toFixed(4))
     frame = Math.abs(tx - x) + Math.abs(ty - y) > 0.002 ? requestAnimationFrame(step) : 0
@@ -20,7 +22,9 @@ function follow(card: HTMLElement) {
   return (nx: number, ny: number) => {
     if (!visible.has(card)) return
     ;[tx, ty] = motion.matches ? [nx, ny] : [0, 0]
-    frame ||= requestAnimationFrame(step)
+    if (frame) return
+    last = performance.now()
+    frame = requestAnimationFrame(step)
   }
 }
 
