@@ -4,7 +4,7 @@ import type { Event, Member } from "./db"
 export const showcaseMember = (): Member => ({
   id: "",
   email: "",
-  name: "你的名字",
+  name: "你的姓名",
   alias: "NBTCA",
   section: "计算机协会",
   role: "社员",

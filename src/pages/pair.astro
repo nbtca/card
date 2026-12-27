@@ -24,14 +24,14 @@ const state = !pairing || pairing.expires_at < Date.now() ? "expired" : pairing.
       {state === "open" ? (
         <div class="panel" data-pair={code} data-spec={JSON.stringify(cardSpec(member!))}>
           <p class="code" aria-label={`配对码 ${code.split("").join(" ")}`}>{code.slice(0, 4)}<span>{code.slice(4)}</span></p>
-          <p class="muted">先看一眼手里的吧唧：屏幕上的配对码和这里一样，再点绑定。不一样的话别点，这个码可能来自别人的吧唧。</p>
+          <p class="muted">请确认吧唧屏幕上的配对码与这里一致，然后绑定。如果不一致，请不要绑定，这可能是别人的吧唧。</p>
           <button class="button" type="button" data-bind>绑定</button>
           <p class="muted" role="status" data-status hidden />
         </div>
       ) : (
         <div class="panel">
-          <p>{state === "used" ? "这个配对码已经用过了。" : "配对码已过期。"}</p>
-          <p class="muted">在吧唧上重新获取配对码，再用手机扫一次。</p>
+          <p>{state === "used" ? "这个配对码已被使用。" : "配对码已过期。"}</p>
+          <p class="muted">请在吧唧上重新获取配对码，然后用手机再次扫描。</p>
         </div>
       )}
     </div>
@@ -52,15 +52,15 @@ const state = !pairing || pairing.expires_at < Date.now() ? "expired" : pairing.
     }
     button.addEventListener("click", async () => {
       button.disabled = true
-      say("正在把卡片画给吧唧…")
+      say("正在生成卡片…")
       try {
         const { sendCard } = await import("../lib/badgeSync")
         await sendCard(JSON.parse(panel.dataset.spec!) as CardSpec, panel.dataset.pair)
         button.hidden = true
-        say("绑定好了。吧唧几秒内会收到卡片，之后在“装扮我的卡片”里改动也会同步过去。")
+        say("已绑定。卡片会在几秒内显示在吧唧上，以后编辑社员卡时也会自动同步。")
       } catch (error) {
         button.disabled = false
-        say(`没能绑定，${error instanceof Error ? error.message : error}`, true)
+        say(`无法绑定。${error instanceof Error ? error.message : error}`, true)
       }
     })
   }

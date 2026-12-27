@@ -16,12 +16,12 @@ interface Props {
 const { stubs, guest, title, lede, empty, named = true } = Astro.props
 const note = (s: Stub) =>
   s.host
-    ? s.redeemed_at ? "主办" : "主办 · 待开场"
+    ? s.redeemed_at ? "发起人" : "发起人 · 尚未开始"
     : s.redeemed_at
     ? `${formatShort(new Date(s.redeemed_at).toISOString())} 入场`
     : checkInPhase(s) === "open"
-      ? "可以入场了"
-      : `${formatShort(checkInOpensAt(s))} 起入场`
+      ? "可以入场"
+      : `${formatShort(checkInOpensAt(s))} 起可入场`
 ---
 
 <section class="shelf">
@@ -39,7 +39,7 @@ const note = (s: Stub) =>
           <p>
             <span>{note(s)}</span>
             {!s.host && <small>编号 {formatSerial(s.serial)}</small>}
-            {s.album && <a href={s.album}>看相册</a>}
+            {s.album && <a href={s.album}>查看相册</a>}
           </p>
         </li>
       )

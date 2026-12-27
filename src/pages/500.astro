@@ -13,15 +13,15 @@ Astro.response.headers.set("Retry-After", "3600")
 
 <Base title="暂时无法访问 · NBTCA">
   <main class="wrap message">
-    <h1>{outage ? "今天的数据库额度用完了" : "页面暂时出了点问题"}</h1>
+    <h1>{outage ? "今天的服务额度已用完" : "暂时无法打开页面"}</h1>
     <p>
       {outage
-        ? `协会的服务共用一份免费数据库额度，今天已经用完。你的社员卡、活动券和登记信息都还在，${resetsAt()} 会自动恢复。`
-        : "数据库暂时没有响应。你的数据不会丢失，过几分钟再刷新试试。"}
+        ? `协会各项服务共用的免费额度今天已用完，${resetsAt()} 自动恢复。社员卡、活动券和登记信息不受影响。`
+        : "你的数据不会丢失，请过几分钟再刷新页面。"}
     </p>
     <div class="actions">
-      <button class="button" type="button" onclick="location.reload()">刷新试试</button>
-      <a class="button ghost" href="https://nbtca.space">去协会主页</a>
+      <button class="button" type="button" onclick="location.reload()">刷新页面</button>
+      <a class="button ghost" href="https://nbtca.space">前往协会主页</a>
     </div>
   </main>
 </Base>

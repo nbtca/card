@@ -1,4 +1,5 @@
 ---
+import Tap from "../components/Tap.astro"
 import Stamp from "../cards/Stamp.astro"
 import SharePoster from "../components/SharePoster.astro"
 import Base from "../layouts/Base.astro"
@@ -83,9 +84,9 @@ const guests = hosted.reduce((sum, e) => sum + e.guests, 0)
       ? (
           <section class="slide" data-slide>
             <h1>{year} 年还没有入场过的活动</h1>
-            {passes.length > 0 && <p class="muted">领过 {passes.length} 张券，还没有到场过。</p>}
+            {passes.length > 0 && <p class="muted">领取过 {passes.length} 张活动券，还没有入场记录。</p>}
             {user.member && <p class="muted" data-repairs={user.member.alias} data-year={year} hidden>不过你今年修好了 <b data-fixed /> 台电脑。</p>}
-            <a class="button" href="/e">近期活动</a>
+            <a class="button" href="/e">查看近期活动</a>
           </section>
         )
       : (
@@ -94,13 +95,13 @@ const guests = hosted.reduce((sum, e) => sum + e.guests, 0)
             <section class="slide" data-slide>
               <i class="seal" aria-hidden="true" />
               <h1>{user.name} 的 {year}</h1>
-              <p class="muted">轻点屏幕继续</p>
+              <p class="muted"><Tap />屏幕继续</p>
             </section>
 
             <section class="slide" data-slide>
               <p class="big">{kept.length}</p>
               <h2>今年你走进了 {kept.length} 场活动</h2>
-              <p class="muted">一共领了 {passes.length} 张券{missed > 0 && `，有 ${missed} 场没能赶上`}。</p>
+              <p class="muted">一共领取了 {passes.length} 张活动券{missed > 0 && `，有 ${missed} 场没有赶上`}。</p>
             </section>
 
             <section class="slide" data-slide>
@@ -170,10 +171,10 @@ const guests = hosted.reduce((sum, e) => sum + e.guests, 0)
                       [[user.member ? "社员" : "来宾", user.name]],
                     ],
                     link: `${Astro.url.origin}/e`,
-                    linkLabel: "扫码看活动",
+                    linkLabel: "扫描二维码查看",
                   }}
                 />
-                <a class="action" href="/me">回到票夹</a>
+                <a class="action" href="/me">查看活动券</a>
               </div>
             </section>
           </>

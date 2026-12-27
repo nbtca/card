@@ -8,16 +8,16 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const me = locals.user!.member!
   const form = await request.formData().catch(() => null)
   const file = form?.get("bundle")
-  if (!(file instanceof File)) return new Response("卡片文件不对", { status: 400 })
+  if (!(file instanceof File)) return new Response("无法读取卡片文件。", { status: 400 })
   if (file.size > MAX_BUNDLE) return new Response(TOO_LARGE, { status: 413 })
   const bundle = new Uint8Array(await file.arrayBuffer())
-  if (!checkBundle(bundle)) return new Response("卡片文件不对", { status: 400 })
+  if (!checkBundle(bundle)) return new Response("无法读取卡片文件。", { status: 400 })
 
   const code = String(form?.get("code") ?? "").trim().toUpperCase()
   if (code) {
     const pairing = await pairingByCode(code)
     if (!pairing || pairing.expires_at < Date.now()) return new Response("配对码已过期，请在吧唧上重新获取。", { status: 410 })
-    if (pairing.member) return new Response("这个配对码已经用过了。", { status: 409 })
+    if (pairing.member) return new Response("这个配对码已被使用，请在吧唧上重新获取。", { status: 409 })
   } else if (!(await badgeCount(me.id))) return new Response("还没有绑定吧唧。", { status: 409 })
 
   const key = `members/${me.id}/badge-${randomId(8)}.bin`
@@ -30,7 +30,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       .prepare("UPDATE badge_pairings SET member = ? WHERE user_code = ? AND member IS NULL AND expires_at >= ?")
       .bind(me.id, code, Date.now())
       .run()
-    if (!meta.changes) return new Response("这个配对码已经用过了。", { status: 409 })
+    if (!meta.changes) return new Response("这个配对码已被使用，请在吧唧上重新获取。", { status: 409 })
   }
   forgetCard(me.email)
   if (old) await env.MEDIA.delete(old)

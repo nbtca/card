@@ -1,4 +1,5 @@
 ---
+import Tap from "./Tap.astro"
 import type { BadgeSpec } from "../lib/badge"
 import type { PosterSpec } from "../lib/poster"
 
@@ -7,7 +8,7 @@ type Props = { label?: string; hint?: string } & (
   | { kind: "badge"; spec: Omit<BadgeSpec, "photo">; sources?: { photo?: string } }
 )
 
-const { kind = "poster", spec, sources = {}, label = "生成分享图", hint = "长按保存。" } = Astro.props
+const { kind = "poster", spec, sources = {}, label = "生成分享图", hint } = Astro.props
 ---
 
 <button class="action" type="button" data-poster={JSON.stringify(spec)} data-kind={kind} data-sources={JSON.stringify(sources)}>
@@ -16,7 +17,7 @@ const { kind = "poster", spec, sources = {}, label = "生成分享图", hint = "
 </button>
 <dialog class="poster-dialog sheet" data-poster-dialog data-kind={kind} aria-label={label}>
   <img alt={label} data-poster-image />
-  <p class="muted">{hint}</p>
+  <p class="muted"><Tap touch="按住图片" mouse="右键点按图片" />即可保存。{hint}</p>
   <div class="actions">
     <button class="button" type="button" data-poster-share hidden>分享</button>
     <button class="button ghost" type="button" data-poster-close>关闭</button>

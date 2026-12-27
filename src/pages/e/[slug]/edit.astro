@@ -48,8 +48,8 @@ const status =
       ? { tone: "ok", text: "进行中" }
       : {
           upcoming: { tone: "warn", text: `${when(event.claim_from)}开放领取` },
-          open: { tone: "ok", text: `领取中，${when(event.starts_at)}开场` },
-          closed: { tone: "", text: `领取已截止，${when(event.starts_at)}开场` },
+          open: { tone: "ok", text: `可领取，${when(event.starts_at)}开始` },
+          closed: { tone: "", text: `领取已截止，${when(event.starts_at)}开始` },
         }[claimPhase(event)]
 ---
 
@@ -124,10 +124,10 @@ const status =
                   ))}
                 </tbody>
               </table>
-              <p class="muted none" data-none hidden>没有找到匹配的人。</p>
+              <p class="muted none" data-none hidden>没有匹配的结果。</p>
             </div>
           )
-        : <p class="muted">还没有人领取。活动页开放领取后，名单会出现在这里。</p>}
+        : <p class="muted">还没有人领取。有人领取后，名单会显示在这里。</p>}
     </section>
 
     <section class="edit">
@@ -154,7 +154,7 @@ const status =
     const label = copy.querySelector("span")!
     await navigator.clipboard.writeText(copy.dataset.copy!).then(
       () => (label.textContent = "已复制"),
-      () => (label.textContent = "复制失败"),
+      () => (label.textContent = "无法复制"),
     )
     setTimeout(() => (label.textContent = "复制链接"), 1600)
   })

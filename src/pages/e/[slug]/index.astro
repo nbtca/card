@@ -69,7 +69,7 @@ if (Astro.request.method === "POST") {
         .run()
     } catch (e) {
       if (!String(e).includes("UNIQUE")) throw e
-      claimError = "这个学号已经领过券。如非本人，请联系发起人。"
+      claimError = "这个学号已领取过活动券。如果不是你本人领取的，请联系发起人。"
     }
     if (await findPass()) {
       purgePages(Astro.url, [Astro.url.pathname])
@@ -86,7 +86,7 @@ const passNotice = pass?.redeemed_at
   : checkInPhase(event) === "ended"
     ? "活动已结束。"
     : checkInPhase(event) === "open"
-      ? "到场后把名字告诉接待的社员就行。"
+      ? "到场后，向接待的社员报上姓名即可入场。"
       : `${formatTime(checkInOpensAt(event))} 起显示入场码。`
 const Design = passDesign(event.design)
 const keepsake = !!pass?.redeemed_at && checkInPhase(event) === "ended"
@@ -114,18 +114,18 @@ const milestones = [
 const start = new Date(event.starts_at)
 const chip = {
   upcoming: { tone: "warn", text: "即将开放领取" },
-  open: { tone: "ok", text: full ? "名额已满" : "正在领取" },
+  open: { tone: "ok", text: full ? "名额已满" : "可领取" },
   closed: { tone: "", text: "领取已截止" },
 }[phase]
 const ended = checkInPhase(event) === "ended"
 const left = event.capacity === null ? null : Math.max(0, event.capacity - claimed)
-const summary = event.summary || (event.repair ? "现场免费维修，全校师生都能来。把电脑带过来，队员当场帮你检查。可以先在网上预约，到场直接开始。" : "")
+const summary = event.summary || (event.repair ? "现场免费维修，全校师生都能来。带上电脑，社员会当场帮你检查。提前在网上预约，到场即可开始。" : "")
 const map = `https://uri.amap.com/search?keyword=${encodeURIComponent(`浙大宁波理工学院 ${event.venue}`)}&city=330200&src=card.nbtca.space&callnative=1`
 // The countdown points at what this visitor waits for next, not at every step of the schedule.
 const target = ended
   ? null
   : pass || hosting || phase === "closed" || full
-    ? Date.parse(event.starts_at) > now ? { at: event.starts_at, label: "开场" } : { at: event.ends_at, label: "结束" }
+    ? Date.parse(event.starts_at) > now ? { at: event.starts_at, label: "开始" } : { at: event.ends_at, label: "结束" }
     : phase === "upcoming"
       ? { at: event.claim_from, label: "开放领取" }
       : { at: event.claim_until, label: "停止领取" }
@@ -137,14 +137,14 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
     <div class="object stage" data-issued={Astro.url.searchParams.has("issued") ? "" : undefined}>
         {hosting
           ? <Design event={event} pass={{ id: `host-${event.slug}`, serial: 0, redeemed_at: hosting.credited_at }} holder={hosting.name} guest={false} host transitionName={`pass-${event.slug}`} />
-          : <Design event={event} pass={pass} holder={pass?.name ?? user?.name ?? "你的名字"} guest={!user?.member} transitionName={`pass-${event.slug}`} />}
+          : <Design event={event} pass={pass} holder={pass?.name ?? user?.name ?? "你的姓名"} guest={!user?.member} transitionName={`pass-${event.slug}`} />}
     </div>
 
     <section class="about">
       <header>
         <h1>{event.title}</h1>
         <p class="status">
-          <span class="chip" data-tone={hosting || pass ? "ok" : chip.tone}>{hosting ? "主办" : pass?.redeemed_at ? "已入场" : pass ? "已领取" : chip.text}</span>
+          <span class="chip" data-tone={hosting || pass ? "ok" : chip.tone}>{hosting ? "发起人" : pass?.redeemed_at ? "已入场" : pass ? "已领取" : chip.text}</span>
           {target && <span class="countdown" data-target={target.at}><span data-left>…</span>后{target.label}</span>}
           {left !== null && left > 0 && !pass && !hosting && phase !== "closed" && !ended && <span>还剩 {left} 个名额</span>}
         </p>
@@ -163,14 +163,14 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
             {event.venue_note && <><br />{event.venue_note}</>}
           </dd>
         </div>
-        {hosts.length > 0 && <div><dt>发起</dt><dd>{hosts.map((h, i) => <>{i > 0 && "、"}<a href={`/members/${h.id}`}>{h.name}</a></>)}</dd></div>}
+        {hosts.length > 0 && <div><dt>发起人</dt><dd>{hosts.map((h, i) => <>{i > 0 && "、"}<a href={`/members/${h.id}`}>{h.name}</a></>)}</dd></div>}
       </dl>
 
       {repairFrom && Date.parse(repairFrom) <= Date.now() && <RepairTally from={repairFrom} until={event.ends_at} />}
 
       <div class="act">
         {hosting
-          ? <p class="notice">{hosting.credited_at ? "你是这场活动的发起人，主办券已计入入场次数。" : ended ? "这场活动没有来宾入场，主办券不计入入场次数。" : "你是这场活动的发起人，不用领券。第一位来宾入场后，主办券计入你的入场次数。"}</p>
+          ? <p class="notice">{hosting.credited_at ? "你是这场活动的发起人，这场活动已计入你的入场次数。" : ended ? "这场活动没有来宾入场，不计入你的入场次数。" : "你是这场活动的发起人，无需领取活动券。第一位来宾入场后，这场活动会计入你的入场次数。"}</p>
           : pass
           ? (
               <div class="issued" data-issued={Astro.url.searchParams.has("issued") ? "" : undefined}>
@@ -178,14 +178,14 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
                   ? (
                       <div class="keepsake">
                         <p>你是第 <b>{order!.n}</b> 位入场的来宾</p>
-                        <small>{formatTime(new Date(pass.redeemed_at!).toISOString())} 入场，这张券已收进票夹。</small>
+                        <small>{formatTime(new Date(pass.redeemed_at!).toISOString())} 入场，活动券上已盖入场章。</small>
                       </div>
                     )
                   : <p class="notice" data-pass-notice>{passNotice}</p>}
                 {keepsake && event.album && (
                   <a class="button" href={event.album}>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3" /><path d="m4 16 4.5-4.5 4 4 2.5-2.5 5 5" /><circle cx="15.5" cy="9.5" r="1.5" /></svg>
-                    看活动相册
+                    查看活动相册
                   </a>
                 )}
                 {keepsake && next[0] && (
@@ -196,9 +196,9 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
                   </a>
                 )}
                 {!pass.redeemed_at && Date.parse(event.starts_at) > now && (
-                  <a class="button" href={`/e/${event.slug}/calendar.ics`} title="开场前半小时提醒" data-calendar>
+                  <a class="button" href={`/e/${event.slug}/calendar.ics`} title="活动开始前 30 分钟提醒" data-calendar>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
-                    加入日历
+                    添加到日历
                   </a>
                 )}
               </div>
@@ -217,26 +217,26 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
                           ? (
                               <fieldset class="credit">
                                 <legend>学分登记</legend>
-                                <p>可申报学分，信息只交给发起人。</p>
+                                <p>用于申报学分，仅发起人和管理员可以查看。</p>
                                 <label>姓名<input name="name" required maxlength="20" autocomplete="name" value={form.name} /></label>
                                 <label>学号<input name="student_id" required inputmode="numeric" pattern="[23][0-9]{9}" maxlength="10" value={form.studentId} data-student-id /><small data-student-hint /></label>
                                 <label>班级<input name="class_name" required minlength="2" maxlength="20" placeholder="计算机 2101" value={form.className} /></label>
                                 <label>手机号<input name="phone" required type="tel" inputmode="numeric" pattern="1[3-9][0-9]{9}" maxlength="11" autocomplete="tel" value={form.phone} /></label>
                               </fieldset>
                             )
-                          : !user.member && <label>券上的名字<input name="name" maxlength="20" required value={user.name} /></label>}
-                        <button class="button">领取入场券</button>
+                          : !user.member && <label>券上的姓名<input name="name" maxlength="20" required value={user.name} /></label>}
+                        <button class="button">领取活动券</button>
                       </form>
                     )
                   : (
                       <div class="signin">
-                        <a class="button" href={`/login?next=${encodeURIComponent(Astro.url.pathname)}`}>领取入场券</a>
-                        <small>用 NBTCA 账号登录后领取，没有账号可以当场注册。</small>
+                        <a class="button" href={`/login?next=${encodeURIComponent(Astro.url.pathname)}`}>领取活动券</a>
+                        <small>领取前需要登录 NBTCA 账号，没有账号可以注册。</small>
                       </div>
                     )}
         <div class="extras">
           {event.repair === 1 && !ended && (
-            <a class="action" href="https://nbtca.space/repair/create-ticket" title="填好机型和问题，到场直接开始">
+            <a class="action" href="https://nbtca.space/repair/create-ticket" title="提前填写机型和问题，到场即可开始">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5a4 4 0 0 0-5 5L4 16a2.12 2.12 0 0 0 3 3l5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z" /></svg>
               预约维修
             </a>
@@ -252,7 +252,7 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
               ...(pass ? [[[user?.member ? "社员" : "来宾", pass.name], ["编号", formatSerial(pass.serial)]] as PosterSpec["rows"][number]] : []),
             ],
             link: `${Astro.url.origin}/e/${event.slug}`,
-            linkLabel: phase === "open" && !full ? "扫码领券" : "扫码看活动",
+            linkLabel: phase === "open" && !full ? "扫描二维码领取" : "扫描二维码查看",
           }}
           />
         </div>
@@ -281,7 +281,7 @@ const shareImage = event.share ? `${Astro.url.origin}${mediaUrl(event.share)}` :
           <svg class="code" viewBox={`-2 -2 ${meetQr.size + 4} ${meetQr.size + 4}`} shape-rendering="crispEdges" aria-label="认识一下的二维码"><path d={meetQr.path} /></svg>
           <div>
             <b>认识一下</b>
-            <p class="muted">让同场的社员用相机扫这个码。</p>
+            <p class="muted">请同场的社员用相机扫描这个二维码。</p>
             {met.length > 0 && (
               <ul>
                 {met.map((m) => <li><a href={`/members/${m.id}`}><span class="avatar">{[...m.name][0]}</span>{m.name}</a></li>)}

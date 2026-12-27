@@ -16,12 +16,12 @@ export const PUT: APIRoute = async ({ request, locals }) => {
   const form = await request.formData().catch(() => null)
   const files = [form?.get("full"), form?.get("thumb")]
   const ratio = Number(form?.get("ratio"))
-  if (!files.every((f) => f instanceof File)) return new Response("缺少图片", { status: 400 })
-  if (!(ratio >= 0.1 && ratio <= 10)) return new Response("图片太长或太宽", { status: 400 })
+  if (!files.every((f) => f instanceof File)) return new Response("没有收到图片，请重新选择。", { status: 400 })
+  if (!(ratio >= 0.1 && ratio <= 10)) return new Response("图片过长或过宽，请裁剪后重试。", { status: 400 })
   const [full, thumb] = await Promise.all((files as File[]).map(async (f) => new Uint8Array(await f.arrayBuffer())))
-  if (full!.byteLength + thumb!.byteLength > MAX_BYTES) return new Response("图片太大", { status: 413 })
+  if (full!.byteLength + thumb!.byteLength > MAX_BYTES) return new Response("图片过大，请换一张较小的图片。", { status: 413 })
   const type = imageType(full!)
-  if (!type || imageType(thumb!) !== type) return new Response("只支持 WebP 或 PNG", { status: 415 })
+  if (!type || imageType(thumb!) !== type) return new Response("请使用 WebP 或 PNG 图片。", { status: 415 })
 
   const member = (await getMember(locals.user!.member!.id))!
   const key = `members/${member.id}/photo-${randomId(8)}.${type.split("/")[1]}`

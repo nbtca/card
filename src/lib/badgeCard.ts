@@ -3,7 +3,7 @@ export const MAGIC = "NBCD"
 export const VERSION = 1
 // The badge keeps the bundle in a 2 MB flash partition whose first 4 KB is its own header.
 export const MAX_BUNDLE = 2 * 1024 * 1024 - 4096
-export const TOO_LARGE = "卡片超出了吧唧的存储空间。换一张简单些的背景或人像照片试试，细节少、颜色平的图更容易放下。"
+export const TOO_LARGE = "卡片超出了吧唧的存储空间。请换一张背景简单、细节较少的照片。"
 
 export class BundleTooLarge extends Error {
   override name = "BundleTooLarge"

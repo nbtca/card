@@ -27,16 +27,16 @@ const lists = await Promise.all(
     <header>
       <h1>签到</h1>
       <p class="muted">
-        {open.length ? "来宾报上名字，你问声好，再点一下。" : next ? `${next.title}从 ${formatShort(checkInOpensAt(next))} 起签到，名单到时会出现在这里。` : "现在没有正在签到的活动。"}
+        {open.length ? "来宾报上姓名后，先向对方问好，再选择名单上的姓名。" : next ? `“${next.title}”从 ${formatShort(checkInOpensAt(next))} 起可以签到，届时名单会显示在这里。` : "目前没有可以签到的活动。"}
       </p>
     </header>
     <p class="notice queue" data-queue hidden></p>
-    {lists.some((l) => l.guests.length > 8) && <div class="form"><input type="search" placeholder="搜索名字或编号" aria-label="搜索名单" autocomplete="off" data-search /></div>}
+    {lists.some((l) => l.guests.length > 8) && <div class="form"><input type="search" placeholder="搜索姓名或编号" aria-label="搜索名单" autocomplete="off" data-search /></div>}
     {lists.map(({ event, guests }) => (
       <section data-list={event.slug} data-after={since}>
         <div class="head">
           <h2>{event.title}</h2>
-          <p class="muted"><span data-in>{guests.filter((g) => g.redeemed_at).length}</span> / <span data-all>{guests.length}</span> 已到</p>
+          <p class="muted"><span data-in>{guests.filter((g) => g.redeemed_at).length}</span> / <span data-all>{guests.length}</span> 已入场</p>
         </div>
         <ul>
           {guests.map((g) => (
@@ -49,16 +49,16 @@ const lists = await Promise.all(
             </li>
           ))}
         </ul>
-        {!guests.length && <p class="muted">还没有人领券。</p>}
+        {!guests.length && <p class="muted">还没有人领取。</p>}
       </section>
     ))}
-    {open.length > 0 && <p class="muted" data-missing>名单里没有？对方刚领的券，<a href="/scan">刷新名单</a>就能看到。</p>}
+    {open.length > 0 && <p class="muted" data-missing>名单里没有对方？如果是刚刚领取的，请<a href="/scan">刷新名单</a>。</p>}
     <details class="fold">
-      <summary>改用扫码<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></summary>
+      <summary>扫描入场码<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></summary>
       <div class="viewfinder">
         <video muted playsinline data-video></video>
         <span class="corners" aria-hidden="true" />
-        <button class="button" type="button" data-start>打开摄像头</button>
+        <button class="button" type="button" data-start>打开相机</button>
       </div>
     </details>
     <span class="flash" data-flash hidden aria-hidden="true" />
@@ -111,21 +111,21 @@ const lists = await Promise.all(
     void result.offsetWidth
     result.hidden = false
     headline.textContent = {
-      ok: "已签到",
-      already: "已经签到过",
-      unknown: "没有这张券",
-      early: "还没到签到时间",
-      ended: "活动已经结束",
-      queued: "已离线记下",
+      ok: "已入场",
+      already: "此前已入场",
+      unknown: "找不到这张活动券",
+      early: "尚未开始签到",
+      ended: "活动已结束",
+      queued: "已离线记录",
     }[outcome.status]
     const who = `${outcome.name} · ${outcome.title} · 编号 ${formatSerial(outcome.serial!)}`
     detail.textContent = {
       ok: who,
       already: `${who} · ${formatClock(outcome.redeemedAt!)} 已入场`,
-      unknown: "不是本站的券。",
-      early: `${who} · ${formatTime(outcome.startsAt!)} 开始，开场前一小时起可以签到`,
+      unknown: "请扫描活动券上的入场码。",
+      early: `${who} · ${formatTime(outcome.startsAt!)} 开始，开始前 1 小时起可以签到`,
       ended: `${who} · 活动期间未使用`,
-      queued: "没有网络，联网后按扫码时间自动补交。",
+      queued: "未连接网络，联网后会自动上传。",
     }[outcome.status]
     const good = outcome.status === "ok" || outcome.status === "queued"
     navigator.vibrate?.(good ? 80 : [60, 60, 60])
@@ -153,7 +153,7 @@ const lists = await Promise.all(
     } catch {}
     const waiting = scans.filter((s) => Date.now() - (s.at ?? 0) > HOLD * 2).length
     queueLine.hidden = !waiting
-    queueLine.textContent = `还有 ${waiting} 次签到没有网络，联网后自动补交`
+    queueLine.textContent = `有 ${waiting} 次签到尚未上传，联网后会自动上传`
   }
   const same = (a: Scan, b: Scan) => JSON.stringify({ ...a, at: 0 }) === JSON.stringify({ ...b, at: 0 })
 
@@ -166,7 +166,7 @@ const lists = await Promise.all(
       if (!everything && Date.now() - (scan.at ?? 0) < HOLD) continue
       try {
         const outcome = await send(scan)
-        if (outcome.status !== "ok" && outcome.status !== "already") rejected.push(outcome.name ?? "一张未知的券")
+        if (outcome.status !== "ok" && outcome.status !== "already") rejected.push(outcome.name ?? "未知的活动券")
         writeQueue(readQueue().filter((s) => !same(s, scan)))
       } catch {
         break
@@ -175,7 +175,7 @@ const lists = await Promise.all(
     flushing = false
     if (rejected.length) {
       queueLine.hidden = false
-      queueLine.textContent = `有 ${rejected.length} 次签到没有通过：${rejected.join("、")}`
+      queueLine.textContent = `有 ${rejected.length} 次签到未通过：${rejected.join("、")}`
     }
   }
   addEventListener("online", () => flush())
@@ -232,7 +232,7 @@ const lists = await Promise.all(
     try {
       video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
     } catch {
-      start.textContent = "无法打开摄像头"
+      start.textContent = "无法打开相机"
       return
     }
     await video.play()
@@ -289,7 +289,7 @@ const lists = await Promise.all(
       }
       result.dataset.status = "ok"
       headline.textContent = row.dataset.name!
-      detail.textContent = "已签到"
+      detail.textContent = "已入场"
       undo.hidden = false
       result.hidden = false
       undo.onclick = () => {

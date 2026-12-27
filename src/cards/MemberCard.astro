@@ -42,7 +42,7 @@ const eighths = Array.from({ length: 9 }, (_, i) => i)
   href={full ? undefined : `/members/${member.id}`}
   data-card={full ? "stage" : "thumb"}
   style={member.id ? `view-transition-name: member-${member.id}` : undefined}
-  aria-label={full ? `${member.name} 的社员卡，翻面` : `${member.name} 的社员卡`}
+  aria-label={full ? `${member.name} 的社员卡，翻转` : `${member.name} 的社员卡`}
   {...full && { role: "button", tabindex: 0, "aria-pressed": "false" }}
 >
   <div class="tilt">

@@ -1,4 +1,5 @@
 ---
+import Tap from "../../components/Tap.astro"
 import MemberCard from "../../cards/MemberCard.astro"
 import Stamp from "../../cards/Stamp.astro"
 import PassShelf from "../../components/PassShelf.astro"
@@ -30,7 +31,7 @@ const facts = [
     <section class="wrap showcase">
       <div class="object">
         <MemberCard member={member} size="full" />
-        <p class="caption">点击卡片翻到背面</p>
+        <p class="caption"><Tap />卡片可查看背面</p>
       </div>
       <div class="about">
         <header>
@@ -49,11 +50,11 @@ const facts = [
         )}
         {mine && (
           <div class="actions">
-            <a class="button" href="/me">装扮卡片</a>
+            <a class="button" href="/me">编辑社员卡</a>
             <SharePoster
               kind="badge"
-              label="吧唧壁纸"
-              hint="长按保存，再到吧唧的「连接 → 手机管理」上传。"
+              label="保存吧唧壁纸"
+              hint="保存后，在吧唧上打开“连接”>“手机管理”上传。"
               sources={{ photo: ".front .photo img" }}
               spec={{ name: member.name, framing: cardSpec(member).framing }}
             />

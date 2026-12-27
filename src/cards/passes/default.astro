@@ -11,7 +11,7 @@ const { event, pass, holder, guest, size = "full", transitionName, host } = Astr
 const Tag = size === "thumb" ? "a" : "div"
 const { state, day, time, serial, image, qr, checkIn, opensAt, showCode } = ticket(Astro.props, Astro.url.origin)
 const live = size === "full" && state === "valid"
-const hint = { preview: "领取后显示入场码", valid: "开场前一小时\n显示入场码", redeemed: "已入场", expired: "活动已结束", host: "主办" }[state]
+const hint = { preview: "领取后显示入场码", valid: "开始前 1 小时\n显示入场码", redeemed: "已入场", expired: "活动已结束", host: "无需入场码" }[state]
 ---
 
 <Tag
@@ -52,7 +52,7 @@ const hint = { preview: "领取后显示入场码", valid: "开场前一小时\n
         </dl>
         {holder && (
           <dl class="fields">
-            <div><dt>{host ? "主办" : guest ? "来宾" : "社员"}</dt><dd>{holder}</dd></div>
+            <div><dt>{host ? "发起人" : guest ? "来宾" : "社员"}</dt><dd>{holder}</dd></div>
             {serial && <div><dt>编号</dt><dd>{serial}</dd></div>}
           </dl>
         )}

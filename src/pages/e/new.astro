@@ -50,7 +50,7 @@ const hostIds = form && error ? [...new Set([user.member!.id, ...form.getAll("ho
   <main class="wrap">
     <header>
       <h1>发起活动</h1>
-      <p class="muted">左边是你的主办券，来宾领到的券是同一张卡面。</p>
+      <p class="muted">预览会随填写的内容更新，来宾领取的活动券采用相同的设计。</p>
     </header>
     <EventEditor event={draft} isNew error={error} holder={user.name} members={members} hosts={hostIds} />
   </main>

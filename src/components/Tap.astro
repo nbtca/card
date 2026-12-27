@@ -1,0 +1,26 @@
+---
+interface Props {
+  touch?: string
+  mouse?: string
+}
+
+const { touch = "轻点", mouse = "点按" } = Astro.props
+---
+
+<span class="touch">{touch}</span><span class="mouse">{mouse}</span>
+
+<style>
+  .mouse {
+    display: none;
+  }
+
+  @media (hover: hover) {
+    .touch {
+      display: none;
+    }
+
+    .mouse {
+      display: inline;
+    }
+  }
+</style>

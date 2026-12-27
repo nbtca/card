@@ -38,13 +38,13 @@ The member card keeps wen-templari's design, and its editor at `/me` keeps the l
 | Share poster | `poster.ts` and `share.ts` draw the pass on a canvas, loaded only when an image is needed |
 | Tag rail | `swing.ts` hangs each repair tag by a ring from a rod as a damped pendulum, pushed by the pointer and by the rail's scrolling; the tags keep their stacking order, and the tags after the one under the pointer step aside |
 | Stamps | `Stamp.astro` draws each event's seal in one ink, turned by the pass id; a fixed noise image masks the ink, so no filter runs while cards tilt |
-| Sound | Synthesised with Web Audio in `sound.ts`, only after the visitor interacts |
+| Sound | Synthesized with Web Audio in `sound.ts`, only after the visitor interacts |
 
 ## How the repair rail moves
 
 <img alt="A pointer sweeps along a rod of repair tags, which swing; the tag it rests on hangs straight while the tags after it slide aside, and one tag opens into its ticket page" src="docs/repair-rail.webp" width="820">
 
-A pointer sweeping across the rail sets the tags swinging. When it rests on a tag, the tag hangs straight and rises a few pixels, and the tags after it slide aside so the whole tag shows. No tag changes its place in the stack, so a swinging corner never passes through a neighbour. Opening a tag carries it into its ticket page with a view transition. With reduced motion the tags neither swing nor animate. The demo uses sample tickets.
+A pointer sweeping across the rail sets the tags swinging. When it rests on a tag, the tag hangs straight and rises a few pixels, and the tags after it slide aside so the whole tag shows. No tag changes its place in the stack, so a swinging corner never passes through a neighbor. Opening a tag carries it into its ticket page with a view transition. With reduced motion the tags neither swing nor animate. The demo uses sample tickets.
 
 ## Who can do what
 
@@ -108,7 +108,7 @@ Event pages stay public; the Worker reads the same `CF_Authorization` cookie the
 CI checks every pull request, and deploys every push to `main` and then checks that the site answers. The `production` environment needs a `CLOUDFLARE_API_TOKEN` with Workers Scripts, D1 and Workers R2 Storage edit rights on the account, and Workers Routes edit on the `nbtca.space` zone. Migrations run before the new code, so each must work with the previous release.
 
 > [!IMPORTANT]
-> The account shares the [D1 free tier](https://developers.cloudflare.com/d1/platform/limits/) of 5 million rows read per day with other NBTCA services. Keep queries indexed. When the limit is hit, pages show an outage notice until 00:00 UTC.
+> The account shares the [D1 free tier](https://developers.cloudflare.com/d1/platform/limits/) of 5 million rows read per day with other NBTCA services. Keep queries indexed. When the limit is reached, pages show an outage notice until 00:00 UTC.
 
 ## Development
 

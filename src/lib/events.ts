@@ -45,18 +45,18 @@ export async function saveEvent(form: FormData, editing: Event | null, createdBy
   const capacity = text("capacity") ? Number(text("capacity")) : null
   const design = Object.hasOwn(passDesigns, text("design")) ? text("design") : "default"
 
-  if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(slug)) return { error: "链接名只能用小写字母、数字和连字符，至少两个字符。", field: "slug" }
-  if (!editing && (await getEvent(slug))) return { error: "这个链接名已经被用过了，换一个吧。", field: "slug" }
-  if (!text("title")) return { error: "填写活动名称。", field: "title" }
-  if (!text("word")) return { error: "填写印章文字。", field: "word" }
-  if (!text("venue")) return { error: "填写活动地点。", field: "venue" }
+  if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(slug)) return { error: "链接名请使用小写字母、数字和连字符，至少 2 个字符。", field: "slug" }
+  if (!editing && (await getEvent(slug))) return { error: "这个链接名已被使用，请换一个。", field: "slug" }
+  if (!text("title")) return { error: "请填写活动名称。", field: "title" }
+  if (!text("word")) return { error: "请填写印章文字。", field: "word" }
+  if (!text("venue")) return { error: "请填写活动地点。", field: "venue" }
   const timeError = scheduleError(claimFrom.getTime(), claimUntil.getTime(), startsAt.getTime(), endsAt.getTime())
   if (timeError) return { error: timeError, field: "schedule" }
-  if (capacity !== null && !(Number.isInteger(capacity) && capacity > 0)) return { error: "名额要是正整数。", field: "capacity" }
+  if (capacity !== null && !(Number.isInteger(capacity) && capacity > 0)) return { error: "名额请输入大于 0 的整数。", field: "capacity" }
   const picture = form.get("image")
-  if (picture instanceof File && picture.size && !imageFits(picture)) return { error: "图片没有处理成功，换一张试试。", field: "image" }
+  if (picture instanceof File && picture.size && !imageFits(picture)) return { error: "无法处理这张图片，请换一张。", field: "image" }
   const album = text("album") || null
-  if (album && !/^https:\/\/photo\.nbtca\.space\/\S*$/.test(album)) return { error: "相册链接要是 photo.nbtca.space 上的地址。", field: "album" }
+  if (album && !/^https:\/\/photo\.nbtca\.space\/\S*$/.test(album)) return { error: "请输入 photo.nbtca.space 上的相册链接。", field: "album" }
 
   // Old media goes only after the row points at the new keys, so a failed write never leaves a broken link.
   const replaced: (string | null)[] = []

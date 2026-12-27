@@ -1,4 +1,5 @@
 ---
+import Tap from "../components/Tap.astro"
 import MemberCard from "../cards/MemberCard.astro"
 import { isLayout, zoomRange } from "../cards/memberCard"
 import PassShelf from "../components/PassShelf.astro"
@@ -47,23 +48,23 @@ const passes = withHosted(own, hosted)
 const upcoming = passes.filter((p) => !p.redeemed_at && checkInPhase(p) !== "ended")
 const kept = passes.filter((p) => p.redeemed_at)
 const layouts = [
-  { value: "full", label: "通栏", hint: "照片裁切后铺满卡片下半部分。" },
+  { value: "full", label: "通栏", hint: "照片裁剪后铺满卡片下半部分。" },
   { value: "portrait", label: "人像", hint: "适合透明背景的 PNG，头顶上方留 4 毫米。" },
 ] as const
 ---
 
-<Base title={member ? "装扮我的卡片 · NBTCA" : "我的票夹 · NBTCA"}>
+<Base title={member ? "编辑社员卡 · NBTCA" : "活动券 · NBTCA"}>
   {member ? (
   <main>
     <div class="canvas">
       <MemberCard member={member} size="full" editable />
-      <p>{member.photo ? "拖动照片调整位置，点击卡片看背面" : "点击卡片看背面"}</p>
+      <p>{member.photo && "拖移照片可调整位置，"}<Tap />卡片可查看背面</p>
     </div>
 
     <div class="editor">
       <header>
-        <h1>装扮我的卡片</h1>
-        <p>姓名和代号来自 Logto 账号。</p>
+        <h1>编辑社员卡</h1>
+        <p>姓名和代号来自 NBTCA 账号。</p>
       </header>
 
       <form class="form" method="post" data-editor data-ratio={member.photo_ratio}>
@@ -101,7 +102,7 @@ const layouts = [
           <input name="shift_x" type="hidden" value={member.shift_x} />
           <input name="shift_y" type="hidden" value={member.shift_y} />
           <div class="tools">
-            <button class="action" type="button" data-reset disabled={!member.photo}>重置裁切</button>
+            <button class="action" type="button" data-reset disabled={!member.photo}>重置裁剪</button>
             <button class="action" type="button" data-grid-toggle aria-pressed="false">显示网格</button>
           </div>
         </section>
@@ -127,29 +128,29 @@ const layouts = [
         <section class="badges" data-badges data-spec={JSON.stringify(cardSpec(member))} data-sync={saved ? "" : undefined}>
           <div class="text">
             <strong>已绑定 {badges} 台吧唧</strong>
-            <span data-badge-status>改动卡片后会自动同步过去。</span>
+            <span data-badge-status>更改卡片后会自动同步。</span>
           </div>
-          <button class="action" type="button" data-unbind>解绑</button>
+          <button class="action" type="button" data-unbind>解除绑定</button>
         </section>
       )}
     </div>
   </main>
   ) : (
     <header class="wrap guest">
-      <h1>我的票夹</h1>
-      <p class="lede">领过的券和入场记录都留在这里。</p>
+      <h1>活动券</h1>
+      <p class="lede">你领取的活动券和入场记录会显示在这里。</p>
     </header>
   )}
   <section class="wrap passes">
-    {upcoming.length > 0 && <PassShelf stubs={upcoming} guest={!member} title="待入场" lede="到场后把名字告诉接待的社员就行。" />}
+    {upcoming.length > 0 && <PassShelf stubs={upcoming} guest={!member} title="待入场" lede="到场后，向接待的社员报上姓名即可入场。" />}
     <PassShelf
       stubs={kept}
       guest={!member}
-      title="票夹"
+      title="已入场"
       lede={kept.length ? `去过 ${kept.length} 场活动。` : undefined}
-      empty="还没有入场过的活动。"
+      empty="还没有入场记录。"
     />
-    {kept.length > 0 && <a class="button ghost recap-link" href="/recap">看年度回顾</a>}
+    {kept.length > 0 && <a class="button ghost recap-link" href="/recap">查看年度回顾</a>}
     <section class="settings">
       <h2>设置</h2>
       <div class="rows">
@@ -182,7 +183,7 @@ const layouts = [
         await sendCard(JSON.parse(badges.dataset.spec!) as CardSpec)
         status.textContent = "已同步，吧唧下次联网时更新。"
       } catch (error) {
-        status.textContent = error instanceof Error && error.name === "BundleTooLarge" ? error.message : "没能同步，下次保存时会再试。"
+        status.textContent = error instanceof Error && error.name === "BundleTooLarge" ? error.message : "无法同步，下次保存时会重试。"
       }
     }
     // A save or an upload reloads the page, so the fresh render picks up the new card.
@@ -191,10 +192,10 @@ const layouts = [
       sync()
     }
     badges.querySelector("[data-unbind]")!.addEventListener("click", async () => {
-      if (!confirm("解绑后，吧唧上的卡片会在下次联网时清除。")) return
+      if (!confirm("要解除绑定吗？吧唧上的卡片会在下次联网时清除。")) return
       const response = await fetch("/api/me/badge", { method: "DELETE" })
       if (response.ok) location.reload()
-      else status.textContent = "解绑失败，请稍后再试。"
+      else status.textContent = "无法解除绑定，请稍后再试。"
     })
   }
 
@@ -264,7 +265,7 @@ const layouts = [
         pending?.close()
         pending = bitmap
       } catch {
-        return show("图片打不开，换一张试试。")
+        return show("无法打开这张图片，请换一张。")
       }
       if (img.src.startsWith("blob:")) URL.revokeObjectURL(img.src)
       img.src = URL.createObjectURL(file)
@@ -326,16 +327,16 @@ const layouts = [
         form.submit()
       } catch (error) {
         save.disabled = false
-        show(`上传失败，${error instanceof Error ? error.message : error}`)
+        show(`无法上传。${error instanceof Error ? error.message : error}`)
       }
     })
     form.querySelector("[data-remove]")?.addEventListener("click", async () => {
-      if (!confirm("移除卡片上的照片？")) return
+      if (!confirm("要移除卡片上的照片吗？")) return
       const response = await fetch("/api/me/photo", { method: "DELETE" })
       if (response.ok) {
         sessionStorage.setItem("badge-sync", "1")
         location.reload()
-      } else show("移除失败，请稍后再试。")
+      } else show("无法移除照片，请稍后再试。")
     })
   }
 </script>

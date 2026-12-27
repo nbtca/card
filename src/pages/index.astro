@@ -21,20 +21,20 @@ const Featured = passDesign(featured.design)
       <p>社员卡是你在协会的身份，活动券记下你去过的每一场。</p>
       <div class="actions">
         {me
-          ? <a class="button" href={`/members/${me.id}`}>我的社员卡</a>
-          : <a class="button" href={events.length ? `/e/${featured.slug}` : "/e"}>去领活动券</a>}
-        {me && <a class="button ghost" href="/members">全部 {count} 位社员</a>}
+          ? <a class="button" href={`/members/${me.id}`}>查看社员卡</a>
+          : <a class="button" href={events.length ? `/e/${featured.slug}` : "/e"}>领取活动券</a>}
+        {me && <a class="button ghost" href="/members">查看全部 {count} 位社员</a>}
       </div>
       <div class="pair">
         <MemberCard member={me ?? showcaseMember()} size="full" editable={!me} />
-        <Featured event={featured} pass={null} holder={user?.name ?? "你的名字"} guest={!me} />
+        <Featured event={featured} pass={null} holder={user?.name ?? "你的姓名"} guest={!me} />
       </div>
     </section>
 
     <section class="wrap events">
       <header>
-        <h2>{events.length ? "近期活动" : shown.length ? "最近的活动" : "近期活动"}</h2>
-        <a href="/e">全部活动</a>
+        <h2>{events.length ? "近期活动" : shown.length ? "往期活动" : "近期活动"}</h2>
+        <a href="/e">查看全部活动</a>
       </header>
       {shown.length ? <EventList events={shown} /> : <p class="muted">近期没有活动。</p>}
     </section>
