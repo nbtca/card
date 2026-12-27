@@ -133,7 +133,7 @@ const at = links.findIndex(({ href }) => path === href || path.startsWith(`${hre
     position: sticky;
     top: 0;
     z-index: 20;
-    padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px;
+    padding: calc(env(safe-area-inset-top, 0px) + 12px) var(--side) 12px;
   }
 
   /* Content fades out under the floating controls instead of meeting a solid bar. */
@@ -153,7 +153,7 @@ const at = links.findIndex(({ href }) => path === href || path.startsWith(`${hre
     gap: 12px;
     max-width: 1160px;
     margin-inline: auto;
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
 
   nav a {
@@ -278,7 +278,7 @@ const at = links.findIndex(({ href }) => path === href || path.startsWith(`${hre
   footer {
     margin-top: 80px;
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--muted);
   }
 

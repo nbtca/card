@@ -111,7 +111,7 @@ const eighths = Array.from({ length: 9 }, (_, i) => i)
 }
 
 .card.full {
-  width: min(360px, 100%, (100svh - 18rem) * 53.98 / 85.6);
+  width: min(360px, 100%, max(220px, (100svh - 18rem) * 53.98 / 85.6));
   cursor: pointer;
 }
 

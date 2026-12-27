@@ -50,7 +50,7 @@ const Featured = passDesign(featured.design)
   }
 
   .hero h1 {
-    font-size: clamp(34px, 5.4vw, 56px);
+    font-size: clamp(2.125rem, 5.4vw, 3.5rem);
     line-height: 1.1;
     word-break: keep-all;
   }
@@ -58,7 +58,7 @@ const Featured = passDesign(featured.design)
   .hero p {
     margin: 16px 0 24px;
     color: var(--muted);
-    font-size: clamp(17px, 2vw, 21px);
+    font-size: clamp(1.0625rem, 2vw, 1.3125rem);
     text-wrap: balance;
     word-break: keep-all;
   }
@@ -72,13 +72,18 @@ const Featured = passDesign(featured.design)
 
   .pair {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 300px));
-    align-items: center;
+    grid-template-columns: repeat(2, minmax(0, clamp(220px, (100svh - 18rem) * 53.98 / 85.6, 300px)));
+    place-items: center;
     justify-content: center;
     gap: clamp(14px, 4vw, 56px);
     width: 100%;
     margin-top: clamp(36px, 6vh, 64px);
     text-align: start;
+  }
+
+  /* On their own pages each card shrinks with the window by its own rule. Side by side, the columns set one width. */
+  .hero .pair > :global(:is(.card, .pass-card)) {
+    width: 100%;
   }
 
   .events {

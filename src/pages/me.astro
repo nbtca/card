@@ -345,7 +345,7 @@ const layouts = [
   /* The editor keeps the layout of NBTCA Card Studio: the card on a dotted sheet, its settings in a column. */
   main {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 370px;
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 42vw, 370px);
     margin-top: -68px;
     border-bottom: 1px solid var(--line);
   }
@@ -358,13 +358,13 @@ const layouts = [
     justify-items: center;
     gap: 20px;
     height: 100svh;
-    padding: 84px 24px 24px;
+    padding: 84px 24px 24px max(24px, env(safe-area-inset-left, 0px));
     background: radial-gradient(var(--dot) 0.85px, transparent 0.95px) 0 0 / 18px 18px light-dark(#f3f6fb, #0b0c0f);
   }
 
   .canvas p {
     margin: 0;
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--muted);
   }
 
@@ -378,9 +378,10 @@ const layouts = [
   }
 
   .editor {
+    --end: max(24px, env(safe-area-inset-right, 0px));
     display: grid;
     align-content: start;
-    padding: 92px 24px 0;
+    padding: 92px var(--end) 0 24px;
     background: var(--surface);
   }
 
@@ -390,18 +391,18 @@ const layouts = [
   }
 
   .editor h1 {
-    font-size: 24px;
+    font-size: 1.5rem;
   }
 
   .editor h2 {
     margin-right: auto;
-    font-size: 17px;
+    font-size: 1.0625rem;
     font-weight: 600;
   }
 
   .editor header p {
     margin: 0;
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--muted);
   }
 
@@ -422,7 +423,7 @@ const layouts = [
   .editor :is(input:not([type="radio"], [type="range"]), .action) {
     min-height: 40px;
     border-radius: 10px;
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
 
   .editor .action {
@@ -453,7 +454,7 @@ const layouts = [
 
   .hint {
     margin: -8px 0 0;
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--faint);
   }
 
@@ -575,7 +576,7 @@ const layouts = [
   .badges .text {
     display: grid;
     gap: 2px;
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
 
   .badges strong {
@@ -583,7 +584,7 @@ const layouts = [
   }
 
   .badges span {
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--muted);
   }
 
@@ -593,15 +594,15 @@ const layouts = [
     z-index: 1;
     display: grid;
     gap: 8px;
-    margin-inline: -24px;
-    padding: 16px 24px max(16px, env(safe-area-inset-bottom));
+    margin-inline: -24px calc(-1 * var(--end));
+    padding: 16px var(--end) max(16px, env(safe-area-inset-bottom)) 24px;
     border-top: 1px solid var(--line);
     background: var(--surface);
   }
 
   .editor footer p {
     margin: 0;
-    font-size: 15px;
+    font-size: 0.9375rem;
     color: var(--muted);
     text-align: center;
   }
@@ -658,11 +659,20 @@ const layouts = [
     }
 
     .editor input {
-      font-size: 17px;
+      font-size: 1.0625rem;
     }
   }
 
-  @media (max-width: 860px) {
+  /* Too short to pin the whole card, so it scrolls with the settings. */
+  @media (max-height: 560px) {
+    .canvas {
+      position: static;
+      align-content: start;
+      height: auto;
+    }
+  }
+
+  @media (max-width: 640px) {
     main {
       grid-template-columns: minmax(0, 1fr);
     }

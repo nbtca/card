@@ -30,6 +30,7 @@
   --bad: light-dark(#b4232d, #ff9696);
   --sans: -apple-system, system-ui, "PingFang SC", "Source Han Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
   /* Springs, by Apple's duration and bounce: --ease has no bounce, --bounce has 0.25 and is for what a finger lets go. */
+  --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   --ease: linear(0, 0.019 2.5%, 0.079 5.5%, 0.161 8.5%, 0.461 18.5%, 0.622 25%, 0.75 32%, 0.845 39.5%, 0.917 49%, 0.964 61%, 0.987 75.5%, 1);
   --bounce: linear(0, 0.024 3%, 0.06 5%, 0.109 7%, 0.214 10.5%, 0.559 21%, 0.734 27.5%, 0.863 34%, 0.947 40.5%, 1.004 48.5%, 1.027 58%, 1);
   --rim:
@@ -44,7 +45,7 @@
 
 body {
   margin: 0;
-  font: 17px/1.47 var(--sans);
+  font: 1.0625rem/1.47 var(--sans);
   -webkit-font-smoothing: antialiased;
   min-height: 100svh;
   overflow-x: clip;
@@ -83,15 +84,15 @@ h3 {
 }
 
 h1 {
-  font-size: 34px;
+  font-size: 2.125rem;
 }
 
 h2 {
-  font-size: 28px;
+  font-size: 1.75rem;
 }
 
 h3 {
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 600;
 }
 
@@ -109,9 +110,9 @@ p {
 }
 
 .wrap {
-  max-width: 1192px;
+  max-width: calc(1160px + 2 * var(--side));
   margin-inline: auto;
-  padding-inline: 16px;
+  padding-inline: var(--side);
 }
 
 .lede,
@@ -126,7 +127,7 @@ p {
 
 .caption {
   margin: 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--muted);
   text-align: center;
 }
@@ -143,7 +144,7 @@ p {
   border-radius: 99px;
   background: var(--navy);
   color: #fff;
-  font: 17px/1 var(--sans);
+  font: 1.0625rem/1 var(--sans);
   text-decoration: none;
   cursor: pointer;
   transition: scale 0.35s var(--ease);
@@ -202,7 +203,7 @@ a:is(.card, .pass-card):active:not([data-plucked] *) {
 
 .chip {
   display: inline-block;
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--muted);
 }
 
@@ -220,7 +221,7 @@ a:is(.card, .pass-card):active:not([data-plucked] *) {
   border: 1px solid transparent;
   border-radius: 20px;
   background: var(--surface);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .notice.error {
@@ -326,7 +327,7 @@ a.glass:active::after {
   grid-template-columns: minmax(0, 360px) minmax(0, 400px);
   justify-content: center;
   align-items: start;
-  gap: 80px;
+  gap: clamp(28px, 7vw, 80px);
   padding-block: 40px;
 }
 
@@ -343,10 +344,22 @@ a.glass:active::after {
   gap: 20px;
 }
 
-@media (max-width: 860px) {
+/* Two columns wherever they fit, so a tablet or a phone on its side does not get a stretched phone page. */
+@media (max-width: 640px) {
   .showcase {
     grid-template-columns: minmax(0, 480px);
     gap: 32px;
+    padding-block: 16px 32px;
+  }
+
+  .showcase > .object {
+    position: static;
+  }
+}
+
+/* Too short to pin a whole card beside the details. */
+@media (max-height: 560px) {
+  .showcase {
     padding-block: 16px 32px;
   }
 
@@ -366,7 +379,7 @@ a.glass:active::after {
 }
 
 .message h1 {
-  font-size: 28px;
+  font-size: 1.75rem;
 }
 
 .message p {
@@ -454,7 +467,7 @@ a.glass:active::after {
   border-radius: 50%;
   background: var(--select);
   color: var(--glow);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
@@ -517,7 +530,7 @@ a.glass:active::after {
 .form label {
   display: grid;
   gap: 8px;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .form :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, select) {
@@ -528,7 +541,7 @@ a.glass:active::after {
   border-radius: 12px;
   background: var(--field);
   color: var(--fg);
-  font: 17px/1.4 var(--sans);
+  font: 1.0625rem/1.4 var(--sans);
 }
 
 .form ::placeholder {
@@ -605,7 +618,7 @@ a.glass:active::after {
 .form legend {
   padding: 0;
   margin-bottom: 8px;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .form fieldset p {
@@ -615,7 +628,7 @@ a.glass:active::after {
 
 .form small,
 .form fieldset p {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--faint);
 }
 
@@ -625,7 +638,7 @@ a.glass:active::after {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  font-size: 17px;
+  font-size: 1.0625rem;
   cursor: pointer;
 }
 
@@ -689,7 +702,7 @@ a.glass:active::after {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 th,
