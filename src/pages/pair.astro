@@ -81,7 +81,7 @@ const state = !pairing || pairing.expires_at < Date.now() ? "expired" : pairing.
   }
 
   .code {
-    font-size: clamp(34px, 9vw, 44px);
+    font-size: clamp(2.125rem, 9vw, 2.75rem);
     font-weight: 600;
     line-height: 1.2;
     letter-spacing: 0.08em;
@@ -93,7 +93,7 @@ const state = !pairing || pairing.expires_at < Date.now() ? "expired" : pairing.
   }
 
   /* The code has to be compared before anything else, so on a phone it comes above the card. */
-  @media (max-width: 860px) {
+  @media (max-width: 640px) {
     .about {
       order: -1;
     }
